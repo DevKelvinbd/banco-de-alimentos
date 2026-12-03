@@ -1,0 +1,19 @@
+# Dependências: reinstaladas com npm install
+node_modules/
+
+# Segredos e configuração local: só o .env.example é versionado
+.env
+
+# Arquivo do banco SQLite: recriado com npm run seed
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+
+# Sistema e editor
+.DS_Store
+.vscode/
+.claude/
+npm-debug.log*
+coverage/
