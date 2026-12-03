@@ -1,0 +1,16 @@
+{
+  "name": "banco-de-alimentos",
+  "version": "0.1.0",
+  "description": "Controle de estoque e distribuição de um banco de alimentos (AP2 de Desenvolvimento Web)",
+  "main": "src/servidor.js",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/servidor.js",
+    "dev": "node --watch src/servidor.js",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}
