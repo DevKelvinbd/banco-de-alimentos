@@ -40,8 +40,8 @@ Marcadas conforme são mescladas na `develop`.
 
 ### Quinta, 03/12
 
-- [ ] 01 `chore`: esqueleto do projeto (`package.json`, `.env.example`, README inicial, este roteiro)
-- [ ] 02 `feat`: servidor Express, rota de saúde, tratamento centralizado de erros e primeiro teste
+- [x] 01 `chore`: esqueleto do projeto (`package.json`, `.env.example`, README inicial, este roteiro)
+- [x] 02 `feat`: servidor Express, rota de saúde, tratamento centralizado de erros e primeiro teste
 
 ### Sexta, 04/12
 

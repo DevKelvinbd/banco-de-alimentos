@@ -16,5 +16,27 @@ completado a cada entrega e só descreve o que já existe no repositório.
 
 ## Como rodar
 
-Ainda não há servidor: ele chega na próxima entrega. Requisito: Node.js 20 ou
-superior.
+Requisito: Node.js 20 ou superior.
+
+```bash
+npm install
+cp .env.example .env   # preencha os valores (PORTA=3000, por exemplo)
+npm start
+```
+
+Com o servidor no ar, `GET http://localhost:3000/api/saude` responde
+`{"status":"ok"}`.
+
+## Testes
+
+```bash
+npm test
+```
+
+## Contrato da API (parcial)
+
+| Método | Rota | Status | Papel |
+| --- | --- | --- | --- |
+| GET | `/api/saude` | 200 | público |
+
+Erros saem sempre no formato `{ "erro": "mensagem" }`.
