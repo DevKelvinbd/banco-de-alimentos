@@ -1,0 +1,31 @@
+/**
+ * Monta a aplicação Express: middlewares globais, rotas e tratamento de erros.
+ * Camada: HTTP. Não abre porta, para os testes poderem subir a aplicação
+ * em uma porta livre sem depender do servidor real.
+ */
+
+const express = require('express');
+const rotasSaude = require('./rotas/saude');
+const { rotaNaoEncontrada, tratarErros } = require('./middlewares/erros');
+
+/**
+ * Cria uma instância nova da aplicação.
+ * @returns {import('express').Express} aplicação pronta para `listen`
+ */
+function criarApp() {
+  const app = express();
+
+  // Limite pequeno no corpo: nenhuma rota da API recebe mais que alguns campos.
+  app.use(express.json({ limit: '10kb' }));
+
+  app.use('/api/saude', rotasSaude);
+
+  // A ordem importa: o 404 vem depois de todas as rotas e o tratador de
+  // erros por último, para receber o que qualquer uma delas lançar.
+  app.use('/api', rotaNaoEncontrada);
+  app.use(tratarErros);
+
+  return app;
+}
+
+module.exports = { criarApp };
