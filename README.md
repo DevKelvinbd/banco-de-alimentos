@@ -20,13 +20,16 @@ Requisito: Node.js 20, 22 ou 24.
 
 ```bash
 npm install
-cp .env.example .env   # preencha os valores (PORTA=3000, por exemplo)
+cp .env.example .env   # preencha os valores (PORTA=3000, JWT_SEGREDO=texto longo e aleatório)
 npm run seed           # cria o banco e grava os dados de demonstração
 npm start
 ```
 
 Com o servidor no ar, `GET http://localhost:3000/api/saude` responde
 `{"status":"ok"}`.
+
+O `JWT_SEGREDO` é obrigatório para o login: sem ele o servidor não assina
+token nenhum (responde 500), em vez de usar um segredo padrão.
 
 ## Usuários de teste
 
@@ -38,7 +41,7 @@ Criados pelo `npm run seed` (que apaga os dados e grava tudo de novo).
 | Voluntário | `vitor@banco.local` | `voluntario123` |
 | Voluntário | `vera@banco.local` | `voluntaria123` |
 
-O cadastro já funciona (`POST /api/auth/cadastro`); o login chega na entrega 06 do roteiro.
+O login é feito em `POST /api/auth/login` com o e-mail e a senha acima.
 
 ## Modelo de dados
 
@@ -73,12 +76,23 @@ npm test
 | --- | --- | --- | --- |
 | GET | `/api/saude` | 200 | público |
 | POST | `/api/auth/cadastro` | 201, 400, 409 | público |
+| POST | `/api/auth/login` | 200, 400, 401 | público |
+| GET | `/api/auth/eu` | 200, 401 | voluntário ou coordenador |
 
 Erros saem sempre no formato `{ "erro": "mensagem" }`.
 
 `POST /api/auth/cadastro` recebe `{ "nome", "email", "senha" }` e devolve
 `{ "id", "nome", "email", "papel" }`. Todo cadastro nasce com o papel
 `voluntario`.
+
+`POST /api/auth/login` recebe `{ "email", "senha" }` e devolve
+`{ "token", "usuario": { "id", "nome", "email", "papel" } }`. O token é um JWT
+com validade definida em `JWT_EXPIRA_EM` (2h se não for informado).
+
+Rotas protegidas recebem o token no cabeçalho `Authorization: Bearer <token>`.
+Sem token, ou com token inválido ou expirado, a resposta é 401; com token
+válido de um papel sem permissão, 403. `GET /api/auth/eu` devolve
+`{ "id", "nome", "email", "papel" }` de quem está logado.
 
 ## Regras de negócio
 
@@ -93,5 +107,10 @@ Erros saem sempre no formato `{ "erro": "mensagem" }`.
 | Senha guardada em hash (bcrypt), nunca em texto puro | [src/servicos/auth.js](src/servicos/auth.js) |
 | Papel nunca é lido do corpo da requisição no cadastro | [src/servicos/auth.js](src/servicos/auth.js) |
 | Validação de tipo, formato e tamanho de toda entrada no servidor | [src/servicos/auth.js](src/servicos/auth.js) |
+| Segredo do JWT só em `process.env.JWT_SEGREDO`; sem ele não se assina token | [src/servicos/auth.js](src/servicos/auth.js) |
+| Token com validade e algoritmo fixo (HS256) na conferência | [src/servicos/auth.js](src/servicos/auth.js) |
+| Login responde o mesmo 401 para e-mail desconhecido e senha errada | [src/servicos/auth.js](src/servicos/auth.js) |
+| Identidade vem só do token (`req.usuario`), nunca do corpo nem da URL | [src/middlewares/autenticacao.js](src/middlewares/autenticacao.js) |
+| Autorização por papel (`exigirPapel`), com 403 para papel sem permissão | [src/middlewares/autenticacao.js](src/middlewares/autenticacao.js) |
 | Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js) |
 | Erro interno responde 500 genérico, sem expor detalhe | [src/middlewares/erros.js](src/middlewares/erros.js) |

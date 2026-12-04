@@ -35,4 +35,17 @@ function inserir({ nome, email, senhaHash, papel }) {
   return Number(resultado.lastInsertRowid);
 }
 
-module.exports = { buscarPorEmail, inserir };
+/**
+ * Busca os dados públicos de um usuário pelo id.
+ *
+ * @param {number} id id do usuário
+ * @returns {{id: number, nome: string, email: string, papel: string} | undefined}
+ *   o usuário sem o hash da senha, ou undefined se não existir
+ */
+function buscarPorId(id) {
+  return obterBanco()
+    .prepare('SELECT id, nome, email, papel FROM usuarios WHERE id = ?')
+    .get(id);
+}
+
+module.exports = { buscarPorEmail, buscarPorId, inserir };

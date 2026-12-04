@@ -1,10 +1,11 @@
 /**
- * Regras de cadastro de usuário.
+ * Regras de cadastro, login e token de acesso.
  * Camada: serviços. Valida a entrada, aplica as regras e chama a camada de
  * dados; não conhece req nem res.
  */
 
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const { ErroHttp } = require('../erros');
 const usuarios = require('../dados/usuarios');
 
@@ -19,6 +20,13 @@ const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Todo cadastro público nasce voluntário. Coordenador só é criado pelo seed.
 const PAPEL_DO_CADASTRO = 'voluntario';
+
+const VALIDADE_PADRAO_TOKEN = '2h';
+// Fixar o algoritmo impede que um token forjado escolha outro (ou nenhum).
+const ALGORITMO_TOKEN = 'HS256';
+// Hash de uma senha qualquer, comparado quando o e-mail não existe: assim a
+// resposta demora o mesmo com ou sem cadastro e não revela quais e-mails existem.
+const HASH_DE_DESPISTE = bcrypt.hashSync('senha-que-ninguem-usa', CUSTO_HASH);
 
 /**
  * Confere e normaliza os campos do cadastro.
@@ -88,4 +96,97 @@ async function cadastrar(entrada) {
   }
 }
 
-module.exports = { cadastrar, validarCadastro };
+/**
+ * Lê o segredo do JWT do ambiente.
+ *
+ * Decisão de segurança: o segredo só existe em process.env (arquivo .env,
+ * fora do repositório). Sem ele o servidor recusa em vez de assinar com um
+ * valor padrão que qualquer pessoa leria no código.
+ *
+ * @returns {string} o segredo configurado
+ * @throws {Error} se JWT_SEGREDO não está definido (vira 500 genérico)
+ */
+function obterSegredo() {
+  const segredo = process.env.JWT_SEGREDO;
+  if (!segredo) {
+    throw new Error('JWT_SEGREDO não está definido no ambiente.');
+  }
+  return segredo;
+}
+
+/**
+ * Assina um token de acesso para o usuário.
+ *
+ * @param {{id: number, papel: string}} usuario quem o token representa
+ * @returns {string} JWT com o id em `sub`, o papel e a validade
+ * @throws {Error} se JWT_SEGREDO não está definido
+ */
+function emitirToken({ id, papel }) {
+  return jwt.sign({ papel }, obterSegredo(), {
+    subject: String(id),
+    algorithm: ALGORITMO_TOKEN,
+    expiresIn: process.env.JWT_EXPIRA_EM || VALIDADE_PADRAO_TOKEN,
+  });
+}
+
+/**
+ * Confere a assinatura e a validade de um token.
+ *
+ * @param {string} token JWT recebido no cabeçalho Authorization
+ * @returns {{id: number, papel: string}} quem fez a requisição
+ * @throws {ErroHttp} 401 se o token é inválido, adulterado ou expirou
+ */
+function verificarToken(token) {
+  const segredo = obterSegredo();
+  try {
+    const dados = jwt.verify(token, segredo, { algorithms: [ALGORITMO_TOKEN] });
+    return { id: Number(dados.sub), papel: dados.papel };
+  } catch {
+    throw new ErroHttp(401, 'Token inválido ou expirado.');
+  }
+}
+
+/**
+ * Autentica um usuário por e-mail e senha.
+ *
+ * Decisão de segurança: e-mail desconhecido e senha errada dão a mesma
+ * resposta (401, mesmo texto), para o login não servir de consulta de quais
+ * e-mails têm cadastro.
+ *
+ * @param {unknown} entrada corpo da requisição ({email, senha})
+ * @returns {Promise<{token: string, usuario: {id: number, nome: string, email: string, papel: string}}>}
+ *   o token de acesso e os dados públicos do usuário
+ * @throws {ErroHttp} 400 se falta e-mail ou senha em texto; 401 se as credenciais não conferem
+ */
+async function entrar(entrada) {
+  const { email, senha } = entrada ?? {};
+  if (typeof email !== 'string' || typeof senha !== 'string' || !email.trim() || !senha) {
+    throw new ErroHttp(400, 'Informe e-mail e senha em texto.');
+  }
+
+  const usuario = usuarios.buscarPorEmail(email.trim().toLowerCase());
+  const senhaConfere = await bcrypt.compare(senha, usuario ? usuario.senha_hash : HASH_DE_DESPISTE);
+  if (!usuario || !senhaConfere) {
+    throw new ErroHttp(401, 'E-mail ou senha incorretos.');
+  }
+
+  const { id, nome, papel } = usuario;
+  return { token: emitirToken({ id, papel }), usuario: { id, nome, email: usuario.email, papel } };
+}
+
+/**
+ * Devolve os dados públicos de quem está autenticado.
+ *
+ * @param {number} id id do usuário, vindo do token
+ * @returns {{id: number, nome: string, email: string, papel: string}} o usuário, sem o hash
+ * @throws {ErroHttp} 401 se o usuário do token não existe mais
+ */
+function obterPerfil(id) {
+  const usuario = usuarios.buscarPorId(id);
+  if (!usuario) {
+    throw new ErroHttp(401, 'Token inválido ou expirado.');
+  }
+  return usuario;
+}
+
+module.exports = { cadastrar, validarCadastro, entrar, emitirToken, verificarToken, obterPerfil };
