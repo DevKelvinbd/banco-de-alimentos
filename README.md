@@ -27,6 +27,27 @@ npm start
 Com o servidor no ar, `GET http://localhost:3000/api/saude` responde
 `{"status":"ok"}`.
 
+## Modelo de dados
+
+SQLite, com o esquema em [src/banco/esquema.sql](src/banco/esquema.sql).
+
+| Tabela | Guarda | Relações |
+| --- | --- | --- |
+| `usuarios` | quem usa o sistema e o papel | — |
+| `alimentos` | itens do estoque e o saldo atual | — |
+| `familias` | famílias atendidas | — |
+| `entradas` | doações recebidas | `alimento_id` → `alimentos`, `registrado_por` → `usuarios` |
+| `distribuicoes` | saídas para uma família | `familia_id` → `familias`, `alimento_id` → `alimentos`, `registrado_por` → `usuarios` |
+
+Restrições que protegem regras:
+
+| Restrição | Regra protegida |
+| --- | --- |
+| `CHECK (quantidade >= 0)` em `alimentos` | não se distribui mais do que há em estoque |
+| `UNIQUE (email)` em `usuarios` | um cadastro por e-mail, mesmo com requisições simultâneas |
+| `CHECK (papel IN (...))` em `usuarios` | só existem os papéis voluntário e coordenador |
+| `CHECK (quantidade > 0)` em `entradas` e `distribuicoes` | não se registra movimentação vazia ou negativa |
+
 ## Testes
 
 ```bash

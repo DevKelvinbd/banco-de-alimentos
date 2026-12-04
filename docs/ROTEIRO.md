@@ -45,7 +45,7 @@ Marcadas conforme são mescladas na `develop`.
 
 ### Sexta, 04/12
 
-- [ ] 03 `feat(banco)`: conexão SQLite e esquema (PK, FK, NOT NULL, UNIQUE, CHECK)
+- [x] 03 `feat(banco)`: conexão SQLite e esquema (PK, FK, NOT NULL, UNIQUE, CHECK)
 - [ ] 04 `feat(banco)`: script de seed com dados de demonstração
 - [ ] 05 `feat(auth)`: cadastro com senha em hash (bcrypt) e validação de entrada
 - [ ] 06 `feat(auth)`: login com JWT e middlewares de autenticação e de papel
