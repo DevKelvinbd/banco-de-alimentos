@@ -16,7 +16,7 @@ completado a cada entrega e só descreve o que já existe no repositório.
 
 ## Como rodar
 
-Requisito: Node.js 20 ou superior.
+Requisito: Node.js 20, 22 ou 24.
 
 ```bash
 npm install
