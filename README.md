@@ -21,11 +21,24 @@ Requisito: Node.js 20, 22 ou 24.
 ```bash
 npm install
 cp .env.example .env   # preencha os valores (PORTA=3000, por exemplo)
+npm run seed           # cria o banco e grava os dados de demonstração
 npm start
 ```
 
 Com o servidor no ar, `GET http://localhost:3000/api/saude` responde
 `{"status":"ok"}`.
+
+## Usuários de teste
+
+Criados pelo `npm run seed` (que apaga os dados e grava tudo de novo).
+
+| Papel | E-mail | Senha |
+| --- | --- | --- |
+| Coordenador | `coordenadora@banco.local` | `coordenadora123` |
+| Voluntário | `vitor@banco.local` | `voluntario123` |
+| Voluntário | `vera@banco.local` | `voluntaria123` |
+
+O login ainda não existe: chega nas entregas 05 e 06 do roteiro.
 
 ## Modelo de dados
 
