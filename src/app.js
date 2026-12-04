@@ -6,6 +6,7 @@
 
 const express = require('express');
 const rotasSaude = require('./rotas/saude');
+const rotasAuth = require('./rotas/auth');
 const { rotaNaoEncontrada, tratarErros } = require('./middlewares/erros');
 
 /**
@@ -19,6 +20,7 @@ function criarApp() {
   app.use(express.json({ limit: '10kb' }));
 
   app.use('/api/saude', rotasSaude);
+  app.use('/api/auth', rotasAuth);
 
   // A ordem importa: o 404 vem depois de todas as rotas e o tratador de
   // erros por último, para receber o que qualquer uma delas lançar.
