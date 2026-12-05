@@ -81,6 +81,8 @@ npm test
 | GET | `/api/alimentos` | 200, 401 | voluntário ou coordenador |
 | GET | `/api/alimentos/:id` | 200, 400, 401, 404 | voluntário ou coordenador |
 | POST | `/api/alimentos` | 201, 400, 401, 403, 409 | coordenador |
+| PUT | `/api/alimentos/:id` | 200, 400, 401, 403, 404, 409 | coordenador |
+| DELETE | `/api/alimentos/:id` | 204, 400, 401, 403, 404, 409 | coordenador |
 | GET | `/api/familias` | 200, 401 | voluntário ou coordenador |
 | GET | `/api/familias/:id` | 200, 400, 401, 404 | voluntário ou coordenador |
 | POST | `/api/familias` | 201, 400, 401, 409 | voluntário ou coordenador |
@@ -108,13 +110,19 @@ válido de um papel sem permissão, 403. `GET /api/auth/eu` devolve
 cada item do `GET`. A `quantidade` não é aceita no cadastro: o alimento nasce
 com saldo 0.
 
+`PUT /api/alimentos/:id` recebe os mesmos três campos, todos obrigatórios, e
+devolve o alimento alterado; o saldo não muda. `DELETE /api/alimentos/:id`
+responde 204 sem corpo, ou 409 se o alimento já tiver entrada ou distribuição
+registrada.
+
 ## Regras de negócio
 
 | Regra | Onde é verificada | Resposta |
 | --- | --- | --- |
 | Um cadastro por e-mail | `cadastrar` em [src/servicos/auth.js](src/servicos/auth.js), garantida pelo `UNIQUE` de `usuarios.email` | 409 |
-| Um alimento por nome, sem diferenciar maiúsculas | `criar` em [src/servicos/alimentos.js](src/servicos/alimentos.js), com o `UNIQUE` de `alimentos.nome` | 409 |
+| Um alimento por nome, sem diferenciar maiúsculas | `criar` e `alterar` em [src/servicos/alimentos.js](src/servicos/alimentos.js), com o `UNIQUE` de `alimentos.nome` | 409 |
 | O saldo não é alterado pelo cadastro de alimentos | `validarAlimento` em [src/servicos/alimentos.js](src/servicos/alimentos.js) | campo ignorado |
+| Alimento com entrada ou distribuição registrada não é apagado | `apagar` em [src/servicos/alimentos.js](src/servicos/alimentos.js), com a chave estrangeira de `entradas` e `distribuicoes` | 409 |
 | Uma família por responsável e bairro, para o limite mensal não ser dobrado | `criar` em [src/servicos/familias.js](src/servicos/familias.js) | 409 |
 | O saldo só cresce por entrada registrada; entrada e soma ao estoque na mesma transação | `registrar` em [src/servicos/entradas.js](src/servicos/entradas.js) e [src/dados/entradas.js](src/dados/entradas.js) | 404 se o alimento não existe |
 
@@ -130,7 +138,7 @@ com saldo 0.
 | Login responde o mesmo 401 para e-mail desconhecido e senha errada | [src/servicos/auth.js](src/servicos/auth.js) |
 | Identidade vem só do token (`req.usuario`), nunca do corpo nem da URL | [src/middlewares/autenticacao.js](src/middlewares/autenticacao.js) |
 | Autorização por papel (`exigirPapel`), com 403 para papel sem permissão | [src/middlewares/autenticacao.js](src/middlewares/autenticacao.js) |
-| Alimentos: toda rota exige token; criar exige coordenador | [src/rotas/alimentos.js](src/rotas/alimentos.js) |
+| Alimentos: toda rota exige token; criar, alterar e apagar exigem coordenador | [src/rotas/alimentos.js](src/rotas/alimentos.js) |
 | Famílias: toda rota exige token (dados de pessoas atendidas) | [src/rotas/familias.js](src/rotas/familias.js) |
 | Entradas: toda rota exige token; quem registrou vem do token, nunca do corpo | [src/rotas/entradas.js](src/rotas/entradas.js), [src/servicos/entradas.js](src/servicos/entradas.js) |
 | Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js), [src/dados/entradas.js](src/dados/entradas.js) |

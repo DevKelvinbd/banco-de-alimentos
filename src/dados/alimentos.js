@@ -43,4 +43,47 @@ function inserir({ nome, categoria, unidade }) {
   return Number(resultado.lastInsertRowid);
 }
 
-module.exports = { listar, buscarPorId, inserir };
+/**
+ * Altera nome, categoria e unidade de um alimento. A quantidade fica de fora:
+ * o saldo só muda por entrada ou por distribuição.
+ *
+ * @param {number} id id do alimento
+ * @param {{nome: string, categoria: string, unidade: string}} alimento dados já validados
+ * @returns {boolean} true se alguma linha foi alterada
+ * @throws {Error} com code SQLITE_CONSTRAINT_UNIQUE se o nome já é de outro alimento
+ */
+function atualizar(id, { nome, categoria, unidade }) {
+  const resultado = obterBanco()
+    .prepare('UPDATE alimentos SET nome = ?, categoria = ?, unidade = ? WHERE id = ?')
+    .run(nome, categoria, unidade, id);
+  return resultado.changes > 0;
+}
+
+/**
+ * Diz se o alimento já aparece em alguma entrada ou distribuição.
+ *
+ * @param {number} id id do alimento
+ * @returns {boolean} true se houver pelo menos um movimento registrado
+ */
+function temMovimento(id) {
+  const linha = obterBanco()
+    .prepare(
+      `SELECT EXISTS (SELECT 1 FROM entradas WHERE alimento_id = ?)
+           OR EXISTS (SELECT 1 FROM distribuicoes WHERE alimento_id = ?) AS tem`,
+    )
+    .get(id, id);
+  return linha.tem === 1;
+}
+
+/**
+ * Apaga um alimento.
+ *
+ * @param {number} id id do alimento
+ * @returns {boolean} true se alguma linha foi apagada
+ * @throws {Error} com code SQLITE_CONSTRAINT_FOREIGNKEY se houver movimento apontando para ele
+ */
+function apagar(id) {
+  return obterBanco().prepare('DELETE FROM alimentos WHERE id = ?').run(id).changes > 0;
+}
+
+module.exports = { listar, buscarPorId, inserir, atualizar, temMovimento, apagar };
