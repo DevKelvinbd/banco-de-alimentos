@@ -88,6 +88,7 @@ npm test
 | POST | `/api/familias` | 201, 400, 401, 409 | voluntário ou coordenador |
 | GET | `/api/entradas` | 200, 401 | voluntário ou coordenador |
 | POST | `/api/entradas` | 201, 400, 401, 404 | voluntário ou coordenador |
+| POST | `/api/distribuicoes` | 201, 400, 401, 404, 409 | voluntário ou coordenador |
 
 Erros saem sempre no formato `{ "erro": "mensagem" }`.
 
@@ -119,6 +120,7 @@ registrada.
 
 | Regra | Onde é verificada | Resposta |
 | --- | --- | --- |
+| **Regra principal:** não se distribui mais do que há em estoque | `registrar` em [src/servicos/distribuicoes.js](src/servicos/distribuicoes.js), na mesma transação da baixa; `CHECK (quantidade >= 0)` em `alimentos` como segunda barreira | 409 |
 | Um cadastro por e-mail | `cadastrar` em [src/servicos/auth.js](src/servicos/auth.js), garantida pelo `UNIQUE` de `usuarios.email` | 409 |
 | Um alimento por nome, sem diferenciar maiúsculas | `criar` e `alterar` em [src/servicos/alimentos.js](src/servicos/alimentos.js), com o `UNIQUE` de `alimentos.nome` | 409 |
 | O saldo não é alterado pelo cadastro de alimentos | `validarAlimento` em [src/servicos/alimentos.js](src/servicos/alimentos.js) | campo ignorado |
@@ -141,7 +143,10 @@ registrada.
 | Alimentos: toda rota exige token; criar, alterar e apagar exigem coordenador | [src/rotas/alimentos.js](src/rotas/alimentos.js) |
 | Famílias: toda rota exige token (dados de pessoas atendidas) | [src/rotas/familias.js](src/rotas/familias.js) |
 | Entradas: toda rota exige token; quem registrou vem do token, nunca do corpo | [src/rotas/entradas.js](src/rotas/entradas.js), [src/servicos/entradas.js](src/servicos/entradas.js) |
-| Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js), [src/dados/entradas.js](src/dados/entradas.js) |
+| Distribuições: toda rota exige token; quem registrou vem do token, nunca do corpo | [src/rotas/distribuicoes.js](src/rotas/distribuicoes.js), [src/servicos/distribuicoes.js](src/servicos/distribuicoes.js) |
+| Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js), [src/dados/entradas.js](src/dados/entradas.js), [src/dados/distribuicoes.js](src/dados/distribuicoes.js) |
 | Erro interno responde 500 genérico, sem expor detalhe | [src/middlewares/erros.js](src/middlewares/erros.js) |
 
 Consulta com JOIN: `listar` em [src/dados/entradas.js](src/dados/entradas.js) junta `entradas`, `alimentos` e `usuarios` para devolver o nome do alimento e de quem registrou.
+
+`POST /api/distribuicoes` recebe `{ "familiaId", "alimentoId", "quantidade" }`. Se a quantidade passa do saldo, a resposta é 409 com a mensagem `Estoque insuficiente de <alimento>: há <saldo> <unidade>, pedido de <quantidade>.` e nada é gravado.

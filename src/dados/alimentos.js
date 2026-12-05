@@ -86,4 +86,20 @@ function apagar(id) {
   return obterBanco().prepare('DELETE FROM alimentos WHERE id = ?').run(id).changes > 0;
 }
 
-module.exports = { listar, buscarPorId, inserir, atualizar, temMovimento, apagar };
+/**
+ * Baixa uma quantidade do saldo de um alimento.
+ *
+ * A conta é feita pelo banco (quantidade - ?), e não com um valor lido
+ * antes, e o CHECK (quantidade >= 0) da tabela recusa a baixa que deixaria
+ * o saldo negativo.
+ *
+ * @param {number} id id do alimento
+ * @param {number} quantidade quanto sai do estoque (inteiro positivo)
+ * @returns {void}
+ * @throws {Error} com code SQLITE_CONSTRAINT_CHECK se o saldo ficaria negativo
+ */
+function baixarSaldo(id, quantidade) {
+  obterBanco().prepare('UPDATE alimentos SET quantidade = quantidade - ? WHERE id = ?').run(quantidade, id);
+}
+
+module.exports = { listar, buscarPorId, inserir, atualizar, temMovimento, apagar, baixarSaldo };
