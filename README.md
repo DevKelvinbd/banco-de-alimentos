@@ -83,6 +83,9 @@ npm test
 | POST | `/api/alimentos` | 201, 400, 401, 403, 409 | coordenador |
 | PUT | `/api/alimentos/:id` | 200, 400, 401, 403, 404, 409 | coordenador |
 | DELETE | `/api/alimentos/:id` | 204, 400, 401, 403, 404, 409 | coordenador |
+| GET | `/api/familias` | 200, 401 | voluntário ou coordenador |
+| GET | `/api/familias/:id` | 200, 400, 401, 404 | voluntário ou coordenador |
+| POST | `/api/familias` | 201, 400, 401, 409 | voluntário ou coordenador |
 
 Erros saem sempre no formato `{ "erro": "mensagem" }`.
 
@@ -118,6 +121,7 @@ registrada.
 | Um alimento por nome, sem diferenciar maiúsculas | `criar` e `alterar` em [src/servicos/alimentos.js](src/servicos/alimentos.js), com o `UNIQUE` de `alimentos.nome` | 409 |
 | O saldo não é alterado pelo cadastro de alimentos | `validarAlimento` em [src/servicos/alimentos.js](src/servicos/alimentos.js) | campo ignorado |
 | Alimento com entrada ou distribuição registrada não é apagado | `apagar` em [src/servicos/alimentos.js](src/servicos/alimentos.js), com a chave estrangeira de `entradas` e `distribuicoes` | 409 |
+| Uma família por responsável e bairro, para o limite mensal não ser dobrado | `criar` em [src/servicos/familias.js](src/servicos/familias.js) | 409 |
 
 ## Segurança
 
@@ -125,12 +129,13 @@ registrada.
 | --- | --- |
 | Senha guardada em hash (bcrypt), nunca em texto puro | [src/servicos/auth.js](src/servicos/auth.js) |
 | Papel nunca é lido do corpo da requisição no cadastro | [src/servicos/auth.js](src/servicos/auth.js) |
-| Validação de tipo, formato e tamanho de toda entrada no servidor | [src/servicos/auth.js](src/servicos/auth.js), [src/servicos/alimentos.js](src/servicos/alimentos.js) |
+| Validação de tipo, formato e tamanho de toda entrada no servidor | [src/servicos/auth.js](src/servicos/auth.js), [src/servicos/alimentos.js](src/servicos/alimentos.js), [src/servicos/familias.js](src/servicos/familias.js) |
 | Segredo do JWT só em `process.env.JWT_SEGREDO`; sem ele não se assina token | [src/servicos/auth.js](src/servicos/auth.js) |
 | Token com validade e algoritmo fixo (HS256) na conferência | [src/servicos/auth.js](src/servicos/auth.js) |
 | Login responde o mesmo 401 para e-mail desconhecido e senha errada | [src/servicos/auth.js](src/servicos/auth.js) |
 | Identidade vem só do token (`req.usuario`), nunca do corpo nem da URL | [src/middlewares/autenticacao.js](src/middlewares/autenticacao.js) |
 | Autorização por papel (`exigirPapel`), com 403 para papel sem permissão | [src/middlewares/autenticacao.js](src/middlewares/autenticacao.js) |
 | Alimentos: toda rota exige token; criar, alterar e apagar exigem coordenador | [src/rotas/alimentos.js](src/rotas/alimentos.js) |
-| Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js) |
+| Famílias: toda rota exige token (dados de pessoas atendidas) | [src/rotas/familias.js](src/rotas/familias.js) |
+| Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js) |
 | Erro interno responde 500 genérico, sem expor detalhe | [src/middlewares/erros.js](src/middlewares/erros.js) |
