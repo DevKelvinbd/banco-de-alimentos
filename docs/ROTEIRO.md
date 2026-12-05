@@ -50,6 +50,8 @@ Marcadas conforme são mescladas na `develop`.
 - [x] 05 `feat(auth)`: cadastro com senha em hash (bcrypt) e validação de entrada
 - [x] 06 `feat(auth)`: login com JWT e middlewares de autenticação e de papel
 - [ ] 07 `feat(alimentos)`: CRUD completo (rota → serviço → dados)
+  - feito: listar, ler um e criar (`GET /api/alimentos`, `GET /api/alimentos/:id`, `POST /api/alimentos`)
+  - falta: alterar (`PUT /api/alimentos/:id`) e apagar (`DELETE /api/alimentos/:id`, com 409 se houver entrada ou distribuição registrada)
 
 ### Sábado, 05/12
 
