@@ -9,6 +9,8 @@ process.env.JWT_SEGREDO = 'segredo-somente-para-os-testes';
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { criarApp } = require('../src/app');
 
 let servidor;
@@ -22,7 +24,15 @@ before(async () => {
 
 after(() => servidor.close());
 
-const PAGINAS = ['/', '/cadastro.html', '/inicio.html'];
+const PASTA_PUBLICA = path.join(__dirname, '..', 'public');
+
+// Lidos da pasta, e não de uma lista fixa: uma tela nova entra na conferência
+// sem ninguém precisar lembrar de acrescentá-la aqui.
+const PAGINAS = fs
+  .readdirSync(PASTA_PUBLICA)
+  .filter((arquivo) => arquivo.endsWith('.html'))
+  .map((arquivo) => (arquivo === 'index.html' ? '/' : `/${arquivo}`));
+const SCRIPTS = fs.readdirSync(path.join(PASTA_PUBLICA, 'js')).filter((arquivo) => arquivo.endsWith('.js'));
 
 PAGINAS.forEach((pagina) => {
   test(`a página ${pagina} é servida como HTML, sem script embutido`, async () => {
@@ -33,6 +43,8 @@ PAGINAS.forEach((pagina) => {
     // Todo <script> precisa ter src: a CSP só executa arquivo do próprio servidor.
     assert.equal(/<script(?![^>]*\ssrc=)/.test(html), false);
     assert.equal(/\son\w+=/.test(html), false);
+    // Estilo também só em arquivo: nada de <style> nem de atributo style no HTML.
+    assert.equal(/<style|\sstyle=/.test(html), false);
   });
 });
 
@@ -46,7 +58,7 @@ test('script e estilo são servidos com o tipo certo', async () => {
 });
 
 test('os scripts do front não usam innerHTML', async () => {
-  for (const arquivo of ['api.js', 'login.js', 'cadastro.js', 'inicio.js']) {
+  for (const arquivo of SCRIPTS) {
     const codigo = await (await fetch(`${base}/js/${arquivo}`)).text();
     assert.equal(/\.innerHTML\s*=/.test(codigo), false, arquivo);
   }
