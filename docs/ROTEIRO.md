@@ -62,7 +62,7 @@ Marcadas conforme são mescladas na `develop`.
 
 ### Domingo, 06/12
 
-- [ ] 14 `feat(front)`: telas de login e cadastro
+- [x] 14 `feat(front)`: telas de login e cadastro
 - [ ] 15 `feat(front)`: tela de estoque com os quatro estados
 - [ ] 16 `feat(front)`: tela de distribuições, com proteção contra clique duplo
 - [ ] 17 `feat(front)`: painel do coordenador (relatórios)
