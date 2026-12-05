@@ -84,6 +84,8 @@ npm test
 | GET | `/api/familias` | 200, 401 | voluntário ou coordenador |
 | GET | `/api/familias/:id` | 200, 400, 401, 404 | voluntário ou coordenador |
 | POST | `/api/familias` | 201, 400, 401, 409 | voluntário ou coordenador |
+| GET | `/api/entradas` | 200, 401 | voluntário ou coordenador |
+| POST | `/api/entradas` | 201, 400, 401, 404 | voluntário ou coordenador |
 
 Erros saem sempre no formato `{ "erro": "mensagem" }`.
 
@@ -114,6 +116,7 @@ com saldo 0.
 | Um alimento por nome, sem diferenciar maiúsculas | `criar` em [src/servicos/alimentos.js](src/servicos/alimentos.js), com o `UNIQUE` de `alimentos.nome` | 409 |
 | O saldo não é alterado pelo cadastro de alimentos | `validarAlimento` em [src/servicos/alimentos.js](src/servicos/alimentos.js) | campo ignorado |
 | Uma família por responsável e bairro, para o limite mensal não ser dobrado | `criar` em [src/servicos/familias.js](src/servicos/familias.js) | 409 |
+| O saldo só cresce por entrada registrada; entrada e soma ao estoque na mesma transação | `registrar` em [src/servicos/entradas.js](src/servicos/entradas.js) e [src/dados/entradas.js](src/dados/entradas.js) | 404 se o alimento não existe |
 
 ## Segurança
 
@@ -129,5 +132,8 @@ com saldo 0.
 | Autorização por papel (`exigirPapel`), com 403 para papel sem permissão | [src/middlewares/autenticacao.js](src/middlewares/autenticacao.js) |
 | Alimentos: toda rota exige token; criar exige coordenador | [src/rotas/alimentos.js](src/rotas/alimentos.js) |
 | Famílias: toda rota exige token (dados de pessoas atendidas) | [src/rotas/familias.js](src/rotas/familias.js) |
-| Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js) |
+| Entradas: toda rota exige token; quem registrou vem do token, nunca do corpo | [src/rotas/entradas.js](src/rotas/entradas.js), [src/servicos/entradas.js](src/servicos/entradas.js) |
+| Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js), [src/dados/entradas.js](src/dados/entradas.js) |
 | Erro interno responde 500 genérico, sem expor detalhe | [src/middlewares/erros.js](src/middlewares/erros.js) |
+
+Consulta com JOIN: `listar` em [src/dados/entradas.js](src/dados/entradas.js) junta `entradas`, `alimentos` e `usuarios` para devolver o nome do alimento e de quem registrou.
