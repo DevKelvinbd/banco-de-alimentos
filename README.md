@@ -76,7 +76,7 @@ npm test
 | --- | --- | --- | --- |
 | GET | `/api/saude` | 200 | público |
 | POST | `/api/auth/cadastro` | 201, 400, 409 | público |
-| POST | `/api/auth/login` | 200, 400, 401 | público |
+| POST | `/api/auth/login` | 200, 400, 401, 429 | público |
 | GET | `/api/auth/eu` | 200, 401 | voluntário ou coordenador |
 | GET | `/api/alimentos` | 200, 401 | voluntário ou coordenador |
 | GET | `/api/alimentos/:id` | 200, 400, 401, 404 | voluntário ou coordenador |
@@ -149,6 +149,9 @@ registrada.
 | Relatórios: só o coordenador lê (voluntário recebe 403); o filtro `mes` é validado por formato | [src/rotas/relatorios.js](src/rotas/relatorios.js), [src/servicos/relatorios.js](src/servicos/relatorios.js) |
 | Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js), [src/dados/entradas.js](src/dados/entradas.js), [src/dados/distribuicoes.js](src/dados/distribuicoes.js), [src/dados/relatorios.js](src/dados/relatorios.js) |
 | Erro interno responde 500 genérico, sem expor detalhe | [src/middlewares/erros.js](src/middlewares/erros.js) |
+| **Defesa extra:** cabeçalhos de segurança do helmet (CSP, `nosniff`, sem `X-Powered-By`) | [src/middlewares/seguranca.js](src/middlewares/seguranca.js) |
+| **Defesa extra:** limite de tentativas de login erradas por IP (429 após `LOGIN_MAX_TENTATIVAS`, 10 por padrão, a cada 15 minutos) | [src/middlewares/seguranca.js](src/middlewares/seguranca.js), ligado em [src/app.js](src/app.js) |
+| **Defesa extra:** CORS restrito à origem de `CORS_ORIGEM`, nunca `*`; vazio desliga o CORS | [src/middlewares/seguranca.js](src/middlewares/seguranca.js) |
 
 Consulta com JOIN: `listar` em [src/dados/entradas.js](src/dados/entradas.js) junta `entradas`, `alimentos` e `usuarios` para devolver o nome do alimento e de quem registrou.
 

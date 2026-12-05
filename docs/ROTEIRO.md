@@ -58,7 +58,7 @@ Marcadas conforme são mescladas na `develop`.
 - [x] 10 `feat(distribuicoes)`: regra 1, estoque insuficiente responde 409
 - [ ] 11 `feat(distribuicoes)`: regra 2 (limite mensal) e proteção contra IDOR
 - [x] 12 `feat(relatorios)`: consultas com JOIN e agregação
-- [ ] 13 `feat(seguranca)`: helmet, limite de tentativas no login e CORS restrito
+- [x] 13 `feat(seguranca)`: helmet, limite de tentativas no login e CORS restrito
 
 ### Domingo, 06/12
 
