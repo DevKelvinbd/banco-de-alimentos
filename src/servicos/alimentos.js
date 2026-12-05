@@ -59,6 +59,20 @@ function validarAlimento(entrada) {
 }
 
 /**
+ * Procura outro alimento com o mesmo nome, sem diferenciar maiúsculas.
+ *
+ * A comparação é feita aqui, e não no SQL, porque o NOCASE do SQLite só
+ * conhece as letras sem acento: para ele "Feijão" e "FEIJÃO" são diferentes.
+ *
+ * @param {string} nome nome já sem espaços nas pontas
+ * @returns {{id: number, nome: string} | undefined} o alimento que já usa o nome, ou undefined
+ */
+function buscarNomeRepetido(nome) {
+  const alvo = nome.toLocaleLowerCase('pt-BR');
+  return alimentos.listar().find((item) => item.nome.toLocaleLowerCase('pt-BR') === alvo);
+}
+
+/**
  * Lista os alimentos com o saldo atual.
  *
  * @returns {Array<{id: number, nome: string, categoria: string, unidade: string, quantidade: number}>}
@@ -94,15 +108,15 @@ function obter(idDaUrl) {
  */
 function criar(entrada) {
   const dados = validarAlimento(entrada);
-  if (alimentos.buscarPorNome(dados.nome)) {
+  if (buscarNomeRepetido(dados.nome)) {
     throw new ErroHttp(409, NOME_REPETIDO);
   }
   try {
     const id = alimentos.inserir(dados);
     return { id, ...dados, quantidade: 0 };
   } catch (erro) {
-    // Outro cadastro com o mesmo nome entrou entre a consulta e o INSERT:
-    // quem garante a regra é o UNIQUE do banco.
+    // Outro cadastro com o nome idêntico entrou entre a consulta e o INSERT:
+    // nesse caso quem recusa é o UNIQUE do banco.
     if (erro.code === 'SQLITE_CONSTRAINT_UNIQUE') {
       throw new ErroHttp(409, NOME_REPETIDO);
     }
