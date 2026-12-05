@@ -4,6 +4,7 @@
  * em uma porta livre sem depender do servidor real.
  */
 
+const path = require('node:path');
 const express = require('express');
 const rotasSaude = require('./rotas/saude');
 const rotasAuth = require('./rotas/auth');
@@ -38,6 +39,10 @@ function criarApp() {
   app.use('/api/entradas', rotasEntradas);
   app.use('/api/distribuicoes', rotasDistribuicoes);
   app.use('/api/relatorios', rotasRelatorios);
+
+  // Front end: arquivos de public/ servidos pelo próprio Express, na mesma
+  // origem da API. Por isso as telas não dependem de CORS.
+  app.use(express.static(path.join(__dirname, '..', 'public')));
 
   // A ordem importa: o 404 vem depois de todas as rotas e o tratador de
   // erros por último, para receber o que qualquer uma delas lançar.

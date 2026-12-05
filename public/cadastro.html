@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Tela de cadastro de voluntário. Camada: front end. O comportamento está em /js/cadastro.js. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cadastro · Banco de Alimentos</title>
+    <link rel="stylesheet" href="/css/estilo.css" />
+  </head>
+  <body>
+    <main class="cartao">
+      <h1>Cadastro de voluntário</h1>
+      <p class="subtitulo">Todo cadastro começa como voluntário.</p>
+
+      <form id="formulario" novalidate>
+        <label for="nome">Nome</label>
+        <input id="nome" name="nome" type="text" autocomplete="name" maxlength="80" required />
+
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username" maxlength="120" required />
+
+        <label for="senha">Senha (mínimo de 8 caracteres)</label>
+        <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" required />
+
+        <p id="mensagem" class="mensagem" role="alert" hidden></p>
+
+        <button id="enviar" type="submit">Cadastrar</button>
+      </form>
+
+      <p class="rodape">Já tem conta? <a href="/">Entrar</a></p>
+    </main>
+    <script type="module" src="/js/cadastro.js"></script>
+  </body>
+</html>

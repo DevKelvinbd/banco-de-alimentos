@@ -31,6 +31,18 @@ Com o servidor no ar, `GET http://localhost:3000/api/saude` responde
 O `JWT_SEGREDO` é obrigatório para o login: sem ele o servidor não assina
 token nenhum (responde 500), em vez de usar um segredo padrão.
 
+## Front end
+
+Servido pelo próprio Express a partir de [public/](public/), na mesma origem da API. Com o servidor no ar, abra `http://localhost:3000/`.
+
+| Tela | Arquivos | O que faz |
+| --- | --- | --- |
+| Login | [public/index.html](public/index.html), [public/js/login.js](public/js/login.js) | envia e-mail e senha, guarda o token e segue para o início |
+| Cadastro | [public/cadastro.html](public/cadastro.html), [public/js/cadastro.js](public/js/cadastro.js) | cria a conta de voluntário e volta para o login |
+| Início | [public/inicio.html](public/inicio.html), [public/js/inicio.js](public/js/inicio.js) | busca o perfil em `GET /api/auth/eu` e mostra nome e papel |
+
+O que as telas compartilham fica em [public/js/api.js](public/js/api.js): `chamarApi` (fetch com o token), `ligarFormulario` (estados de carregando e erro, e botão desligado durante o envio, contra clique duplo) e `mostrarMensagem` (sempre com `textContent`).
+
 ## Usuários de teste
 
 Criados pelo `npm run seed` (que apaga os dados e grava tudo de novo).
@@ -149,6 +161,9 @@ registrada.
 | Relatórios: só o coordenador lê (voluntário recebe 403); o filtro `mes` é validado por formato | [src/rotas/relatorios.js](src/rotas/relatorios.js), [src/servicos/relatorios.js](src/servicos/relatorios.js) |
 | Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js), [src/dados/entradas.js](src/dados/entradas.js), [src/dados/distribuicoes.js](src/dados/distribuicoes.js), [src/dados/relatorios.js](src/dados/relatorios.js) |
 | Erro interno responde 500 genérico, sem expor detalhe | [src/middlewares/erros.js](src/middlewares/erros.js) |
+| Front end escreve dados na página só com `textContent`, nunca `innerHTML` | [public/js/api.js](public/js/api.js), [public/js/inicio.js](public/js/inicio.js) |
+| Nenhum script dentro do HTML: a CSP do helmet só executa arquivo do próprio servidor | [public/](public/), conferido em [test/front.test.js](test/front.test.js) |
+| Token guardado em `sessionStorage` (some ao fechar a aba) | [public/js/api.js](public/js/api.js) |
 | **Defesa extra:** cabeçalhos de segurança do helmet (CSP, `nosniff`, sem `X-Powered-By`) | [src/middlewares/seguranca.js](src/middlewares/seguranca.js) |
 | **Defesa extra:** limite de tentativas de login erradas por IP (429 após `LOGIN_MAX_TENTATIVAS`, 10 por padrão, a cada 15 minutos) | [src/middlewares/seguranca.js](src/middlewares/seguranca.js), ligado em [src/app.js](src/app.js) |
 | **Defesa extra:** CORS restrito à origem de `CORS_ORIGEM`, nunca `*`; vazio desliga o CORS | [src/middlewares/seguranca.js](src/middlewares/seguranca.js) |
