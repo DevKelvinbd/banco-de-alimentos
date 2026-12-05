@@ -30,24 +30,6 @@ function buscarPorId(id) {
 }
 
 /**
- * Busca uma família pelo responsável e pelo bairro, sem diferenciar
- * maiúsculas de minúsculas.
- *
- * @param {string} responsavel nome já sem espaços nas pontas
- * @param {string} bairro bairro já sem espaços nas pontas
- * @returns {{id: number, responsavel: string, bairro: string, integrantes: number, criado_em: string} | undefined}
- *   a família, ou undefined se não existir
- */
-function buscarPorResponsavelEBairro(responsavel, bairro) {
-  return obterBanco()
-    .prepare(
-      `SELECT ${COLUNAS} FROM familias
-       WHERE responsavel = ? COLLATE NOCASE AND bairro = ? COLLATE NOCASE`,
-    )
-    .get(responsavel, bairro);
-}
-
-/**
  * Grava uma família nova.
  *
  * @param {{responsavel: string, bairro: string, integrantes: number}} familia dados já validados
@@ -61,4 +43,4 @@ function inserir({ responsavel, bairro, integrantes }) {
   return Number(resultado.lastInsertRowid);
 }
 
-module.exports = { listar, buscarPorId, buscarPorResponsavelEBairro, inserir };
+module.exports = { listar, buscarPorId, inserir };

@@ -43,6 +43,28 @@ function validarFamilia(entrada) {
 }
 
 /**
+ * Procura uma família já cadastrada com o mesmo responsável e bairro, sem
+ * diferenciar maiúsculas.
+ *
+ * A comparação é feita aqui, e não no SQL, porque o NOCASE do SQLite só
+ * conhece as letras sem acento: para ele "José" e "JOSÉ" são diferentes.
+ *
+ * @param {string} responsavel nome já sem espaços nas pontas
+ * @param {string} bairro bairro já sem espaços nas pontas
+ * @returns {{id: number} | undefined} a família que já usa o par, ou undefined
+ */
+function buscarRepetida(responsavel, bairro) {
+  const minusculas = (texto) => texto.toLocaleLowerCase('pt-BR');
+  return familias
+    .listar()
+    .find(
+      (familia) =>
+        minusculas(familia.responsavel) === minusculas(responsavel) &&
+        minusculas(familia.bairro) === minusculas(bairro),
+    );
+}
+
+/**
  * Lista as famílias cadastradas.
  *
  * @returns {Array<{id: number, responsavel: string, bairro: string, integrantes: number, criado_em: string}>}
@@ -78,7 +100,7 @@ function obter(idDaUrl) {
  */
 function criar(entrada) {
   const dados = validarFamilia(entrada);
-  if (familias.buscarPorResponsavelEBairro(dados.responsavel, dados.bairro)) {
+  if (buscarRepetida(dados.responsavel, dados.bairro)) {
     throw new ErroHttp(409, 'Esta família já está cadastrada neste bairro.');
   }
   const id = familias.inserir(dados);

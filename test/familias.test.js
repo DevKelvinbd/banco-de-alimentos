@@ -70,6 +70,13 @@ test('mesma família no mesmo bairro responde 409, mesmo com outra caixa', async
   assert.equal((await (await chamar('GET', '', voluntario)).json()).length, 1);
 });
 
+test('família repetida com acento e outra caixa também responde 409', async () => {
+  const jose = { responsavel: 'José Conceição', bairro: 'São João', integrantes: 3 };
+  assert.equal((await chamar('POST', '', voluntario, jose)).status, 201);
+  const repetida = await chamar('POST', '', voluntario, { ...jose, responsavel: 'JOSÉ CONCEIÇÃO', bairro: 'SÃO JOÃO' });
+  assert.equal(repetida.status, 409);
+});
+
 test('mesmo responsável em outro bairro é aceito (201)', async () => {
   const resposta = await chamar('POST', '', voluntario, { ...SILVA, bairro: 'Campo Novo' });
   assert.equal(resposta.status, 201);
