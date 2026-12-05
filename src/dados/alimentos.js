@@ -30,19 +30,6 @@ function buscarPorId(id) {
 }
 
 /**
- * Busca um alimento pelo nome, sem diferenciar maiúsculas de minúsculas.
- *
- * @param {string} nome nome já sem espaços nas pontas
- * @returns {{id: number, nome: string, categoria: string, unidade: string, quantidade: number} | undefined}
- *   o alimento, ou undefined se não existir
- */
-function buscarPorNome(nome) {
-  return obterBanco()
-    .prepare(`SELECT ${COLUNAS} FROM alimentos WHERE nome = ? COLLATE NOCASE`)
-    .get(nome);
-}
-
-/**
  * Grava um alimento novo. A quantidade não é informada: nasce 0 (DEFAULT).
  *
  * @param {{nome: string, categoria: string, unidade: string}} alimento dados já validados
@@ -56,4 +43,4 @@ function inserir({ nome, categoria, unidade }) {
   return Number(resultado.lastInsertRowid);
 }
 
-module.exports = { listar, buscarPorId, buscarPorNome, inserir };
+module.exports = { listar, buscarPorId, inserir };
