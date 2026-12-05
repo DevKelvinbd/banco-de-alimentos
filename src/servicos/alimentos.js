@@ -12,6 +12,7 @@ const TAMANHO_MAXIMO_TEXTO = 60;
 // vez de deixar o banco recusar com um erro genérico.
 const UNIDADES = ['kg', 'litro', 'unidade', 'pacote'];
 const NOME_REPETIDO = 'Já existe um alimento com este nome.';
+const TEM_MOVIMENTO = 'Este alimento tem entrada ou distribuição registrada e não pode ser apagado.';
 
 /**
  * Confere o id recebido na URL.
@@ -124,4 +125,63 @@ function criar(entrada) {
   }
 }
 
-module.exports = { listar, obter, criar, validarAlimento, validarId };
+/**
+ * Altera nome, categoria e unidade de um alimento (o saldo não muda aqui).
+ *
+ * Regra de negócio: o nome novo não pode ser o de OUTRO alimento; manter o
+ * próprio nome, ou só trocar maiúsculas dele, é permitido.
+ *
+ * @param {unknown} idDaUrl id recebido na URL
+ * @param {unknown} entrada corpo da requisição ({nome, categoria, unidade})
+ * @returns {{id: number, nome: string, categoria: string, unidade: string, quantidade: number}} o alimento alterado
+ * @throws {ErroHttp} 400 se o id ou a entrada são inválidos; 404 se o alimento
+ *   não existe; 409 se o nome já é de outro alimento
+ */
+function alterar(idDaUrl, entrada) {
+  const atual = obter(idDaUrl);
+  const dados = validarAlimento(entrada);
+  const repetido = buscarNomeRepetido(dados.nome);
+  if (repetido && repetido.id !== atual.id) {
+    throw new ErroHttp(409, NOME_REPETIDO);
+  }
+  try {
+    alimentos.atualizar(atual.id, dados);
+  } catch (erro) {
+    if (erro.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+      throw new ErroHttp(409, NOME_REPETIDO);
+    }
+    throw erro;
+  }
+  return { ...atual, ...dados };
+}
+
+/**
+ * Apaga um alimento que nunca foi movimentado.
+ *
+ * Regra de negócio: alimento com entrada ou distribuição registrada não é
+ * apagado, porque o histórico de doações e de entregas ficaria apontando
+ * para um item que não existe mais.
+ *
+ * @param {unknown} idDaUrl id recebido na URL
+ * @returns {void}
+ * @throws {ErroHttp} 400 se o id é inválido; 404 se o alimento não existe;
+ *   409 se houver entrada ou distribuição registrada
+ */
+function apagar(idDaUrl) {
+  const { id } = obter(idDaUrl);
+  if (alimentos.temMovimento(id)) {
+    throw new ErroHttp(409, TEM_MOVIMENTO);
+  }
+  try {
+    alimentos.apagar(id);
+  } catch (erro) {
+    // Um movimento registrado entre a conferência e o DELETE: a chave
+    // estrangeira do banco recusa, e a resposta continua sendo 409.
+    if (erro.code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
+      throw new ErroHttp(409, TEM_MOVIMENTO);
+    }
+    throw erro;
+  }
+}
+
+module.exports = { listar, obter, criar, alterar, apagar, validarAlimento, validarId };
