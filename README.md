@@ -78,6 +78,9 @@ npm test
 | POST | `/api/auth/cadastro` | 201, 400, 409 | público |
 | POST | `/api/auth/login` | 200, 400, 401 | público |
 | GET | `/api/auth/eu` | 200, 401 | voluntário ou coordenador |
+| GET | `/api/alimentos` | 200, 401 | voluntário ou coordenador |
+| GET | `/api/alimentos/:id` | 200, 400, 401, 404 | voluntário ou coordenador |
+| POST | `/api/alimentos` | 201, 400, 401, 403, 409 | coordenador |
 
 Erros saem sempre no formato `{ "erro": "mensagem" }`.
 
@@ -94,11 +97,19 @@ Sem token, ou com token inválido ou expirado, a resposta é 401; com token
 válido de um papel sem permissão, 403. `GET /api/auth/eu` devolve
 `{ "id", "nome", "email", "papel" }` de quem está logado.
 
+`POST /api/alimentos` recebe `{ "nome", "categoria", "unidade" }` (unidade:
+`kg`, `litro`, `unidade` ou `pacote`) e devolve
+`{ "id", "nome", "categoria", "unidade", "quantidade" }`, o mesmo formato de
+cada item do `GET`. A `quantidade` não é aceita no cadastro: o alimento nasce
+com saldo 0.
+
 ## Regras de negócio
 
 | Regra | Onde é verificada | Resposta |
 | --- | --- | --- |
 | Um cadastro por e-mail | `cadastrar` em [src/servicos/auth.js](src/servicos/auth.js), garantida pelo `UNIQUE` de `usuarios.email` | 409 |
+| Um alimento por nome, sem diferenciar maiúsculas | `criar` em [src/servicos/alimentos.js](src/servicos/alimentos.js), com o `UNIQUE` de `alimentos.nome` | 409 |
+| O saldo não é alterado pelo cadastro de alimentos | `validarAlimento` em [src/servicos/alimentos.js](src/servicos/alimentos.js) | campo ignorado |
 
 ## Segurança
 
@@ -106,11 +117,12 @@ válido de um papel sem permissão, 403. `GET /api/auth/eu` devolve
 | --- | --- |
 | Senha guardada em hash (bcrypt), nunca em texto puro | [src/servicos/auth.js](src/servicos/auth.js) |
 | Papel nunca é lido do corpo da requisição no cadastro | [src/servicos/auth.js](src/servicos/auth.js) |
-| Validação de tipo, formato e tamanho de toda entrada no servidor | [src/servicos/auth.js](src/servicos/auth.js) |
+| Validação de tipo, formato e tamanho de toda entrada no servidor | [src/servicos/auth.js](src/servicos/auth.js), [src/servicos/alimentos.js](src/servicos/alimentos.js) |
 | Segredo do JWT só em `process.env.JWT_SEGREDO`; sem ele não se assina token | [src/servicos/auth.js](src/servicos/auth.js) |
 | Token com validade e algoritmo fixo (HS256) na conferência | [src/servicos/auth.js](src/servicos/auth.js) |
 | Login responde o mesmo 401 para e-mail desconhecido e senha errada | [src/servicos/auth.js](src/servicos/auth.js) |
 | Identidade vem só do token (`req.usuario`), nunca do corpo nem da URL | [src/middlewares/autenticacao.js](src/middlewares/autenticacao.js) |
 | Autorização por papel (`exigirPapel`), com 403 para papel sem permissão | [src/middlewares/autenticacao.js](src/middlewares/autenticacao.js) |
-| Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js) |
+| Alimentos: toda rota exige token; criar exige coordenador | [src/rotas/alimentos.js](src/rotas/alimentos.js) |
+| Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js) |
 | Erro interno responde 500 genérico, sem expor detalhe | [src/middlewares/erros.js](src/middlewares/erros.js) |
