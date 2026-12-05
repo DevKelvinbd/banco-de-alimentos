@@ -96,3 +96,9 @@ test('nome repetido responde 409, mesmo mudando maiúsculas', async () => {
   assert.equal(resposta.status, 409);
   assert.equal((await resposta.json()).erro, 'Já existe um alimento com este nome.');
 });
+
+test('nome repetido com acento responde 409 (Feijão e FEIJÃO são o mesmo)', async () => {
+  const feijao = { nome: 'Feijão', categoria: 'Grãos', unidade: 'kg' };
+  assert.equal((await chamar('POST', '', coordenador, feijao)).status, 201);
+  assert.equal((await chamar('POST', '', coordenador, { ...feijao, nome: 'FEIJÃO' })).status, 409);
+});
