@@ -89,6 +89,8 @@ npm test
 | GET | `/api/entradas` | 200, 401 | voluntário ou coordenador |
 | POST | `/api/entradas` | 201, 400, 401, 404 | voluntário ou coordenador |
 | POST | `/api/distribuicoes` | 201, 400, 401, 404, 409 | voluntário ou coordenador |
+| GET | `/api/relatorios/estoque` | 200, 401, 403 | coordenador |
+| GET | `/api/relatorios/familias?mes=AAAA-MM` | 200, 400, 401, 403 | coordenador |
 
 Erros saem sempre no formato `{ "erro": "mensagem" }`.
 
@@ -144,9 +146,15 @@ registrada.
 | Famílias: toda rota exige token (dados de pessoas atendidas) | [src/rotas/familias.js](src/rotas/familias.js) |
 | Entradas: toda rota exige token; quem registrou vem do token, nunca do corpo | [src/rotas/entradas.js](src/rotas/entradas.js), [src/servicos/entradas.js](src/servicos/entradas.js) |
 | Distribuições: toda rota exige token; quem registrou vem do token, nunca do corpo | [src/rotas/distribuicoes.js](src/rotas/distribuicoes.js), [src/servicos/distribuicoes.js](src/servicos/distribuicoes.js) |
-| Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js), [src/dados/entradas.js](src/dados/entradas.js), [src/dados/distribuicoes.js](src/dados/distribuicoes.js) |
+| Relatórios: só o coordenador lê (voluntário recebe 403); o filtro `mes` é validado por formato | [src/rotas/relatorios.js](src/rotas/relatorios.js), [src/servicos/relatorios.js](src/servicos/relatorios.js) |
+| Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js), [src/dados/entradas.js](src/dados/entradas.js), [src/dados/distribuicoes.js](src/dados/distribuicoes.js), [src/dados/relatorios.js](src/dados/relatorios.js) |
 | Erro interno responde 500 genérico, sem expor detalhe | [src/middlewares/erros.js](src/middlewares/erros.js) |
 
 Consulta com JOIN: `listar` em [src/dados/entradas.js](src/dados/entradas.js) junta `entradas`, `alimentos` e `usuarios` para devolver o nome do alimento e de quem registrou.
 
 `POST /api/distribuicoes` recebe `{ "familiaId", "alimentoId", "quantidade" }`. Se a quantidade passa do saldo, a resposta é 409 com a mensagem `Estoque insuficiente de <alimento>: há <saldo> <unidade>, pedido de <quantidade>.` e nada é gravado.
+
+Consultas com agregação, em [src/dados/relatorios.js](src/dados/relatorios.js):
+
+- `movimentacaoPorAlimento` (`GET /api/relatorios/estoque`): `LEFT JOIN` de `alimentos` com as somas (`SUM` e `GROUP BY`) de `entradas` e de `distribuicoes`. Devolve, por alimento, `saldo`, `total_entradas` e `total_distribuido`.
+- `atendimentoPorFamilia` (`GET /api/relatorios/familias`): `LEFT JOIN` de `familias` com `distribuicoes` do mês, com `COUNT` e `GROUP BY`. Devolve `{ "mes", "familias": [...] }`, cada família com `distribuicoes` e `alimentos_distintos`; quem não recebeu nada aparece com zero. Sem `?mes=`, vale o mês corrente (UTC, como as datas gravadas).
