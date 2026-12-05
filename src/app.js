@@ -9,6 +9,7 @@ const rotasSaude = require('./rotas/saude');
 const rotasAuth = require('./rotas/auth');
 const rotasAlimentos = require('./rotas/alimentos');
 const rotasFamilias = require('./rotas/familias');
+const rotasEntradas = require('./rotas/entradas');
 const { rotaNaoEncontrada, tratarErros } = require('./middlewares/erros');
 
 /**
@@ -25,6 +26,7 @@ function criarApp() {
   app.use('/api/auth', rotasAuth);
   app.use('/api/alimentos', rotasAlimentos);
   app.use('/api/familias', rotasFamilias);
+  app.use('/api/entradas', rotasEntradas);
 
   // A ordem importa: o 404 vem depois de todas as rotas e o tratador de
   // erros por último, para receber o que qualquer uma delas lançar.
