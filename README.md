@@ -101,6 +101,9 @@ npm test
 | GET | `/api/entradas` | 200, 401 | voluntário ou coordenador |
 | POST | `/api/entradas` | 201, 400, 401, 404 | voluntário ou coordenador |
 | POST | `/api/distribuicoes` | 201, 400, 401, 404, 409 | voluntário ou coordenador |
+| GET | `/api/distribuicoes` | 200, 401 | voluntário (só as dele) ou coordenador (todas) |
+| GET | `/api/distribuicoes/:id` | 200, 400, 401, 403, 404 | quem registrou ou coordenador |
+| DELETE | `/api/distribuicoes/:id` | 204, 400, 401, 403, 404 | quem registrou ou coordenador |
 | GET | `/api/relatorios/estoque` | 200, 401, 403 | coordenador |
 | GET | `/api/relatorios/familias?mes=AAAA-MM` | 200, 400, 401, 403 | coordenador |
 
@@ -135,6 +138,9 @@ registrada.
 | Regra | Onde é verificada | Resposta |
 | --- | --- | --- |
 | **Regra principal:** não se distribui mais do que há em estoque | `registrar` em [src/servicos/distribuicoes.js](src/servicos/distribuicoes.js), na mesma transação da baixa; `CHECK (quantidade >= 0)` em `alimentos` como segunda barreira | 409 |
+| **Regra 2:** cada família recebe no máximo 2 distribuições por mês | `registrar` em [src/servicos/distribuicoes.js](src/servicos/distribuicoes.js), contando com `contarDaFamiliaNoMes` de [src/dados/distribuicoes.js](src/dados/distribuicoes.js) na mesma transação da gravação | 409 |
+| **Regra 3:** voluntário não lê nem cancela a distribuição registrada por outro; coordenador vê tudo | `listar`, `obter` e `cancelar` em [src/servicos/distribuicoes.js](src/servicos/distribuicoes.js) | 403 |
+| Cancelar uma distribuição devolve a quantidade ao estoque, na mesma transação | `cancelar` em [src/servicos/distribuicoes.js](src/servicos/distribuicoes.js) | 204 |
 | Um cadastro por e-mail | `cadastrar` em [src/servicos/auth.js](src/servicos/auth.js), garantida pelo `UNIQUE` de `usuarios.email` | 409 |
 | Um alimento por nome, sem diferenciar maiúsculas | `criar` e `alterar` em [src/servicos/alimentos.js](src/servicos/alimentos.js), com o `UNIQUE` de `alimentos.nome` | 409 |
 | O saldo não é alterado pelo cadastro de alimentos | `validarAlimento` em [src/servicos/alimentos.js](src/servicos/alimentos.js) | campo ignorado |
@@ -158,6 +164,7 @@ registrada.
 | Famílias: toda rota exige token (dados de pessoas atendidas) | [src/rotas/familias.js](src/rotas/familias.js) |
 | Entradas: toda rota exige token; quem registrou vem do token, nunca do corpo | [src/rotas/entradas.js](src/rotas/entradas.js), [src/servicos/entradas.js](src/servicos/entradas.js) |
 | Distribuições: toda rota exige token; quem registrou vem do token, nunca do corpo | [src/rotas/distribuicoes.js](src/rotas/distribuicoes.js), [src/servicos/distribuicoes.js](src/servicos/distribuicoes.js) |
+| **Proteção contra IDOR:** ler ou cancelar uma distribuição compara o dono com o id do token; trocar o número na URL responde 403 | `obter` em [src/servicos/distribuicoes.js](src/servicos/distribuicoes.js) |
 | Relatórios: só o coordenador lê (voluntário recebe 403); o filtro `mes` é validado por formato | [src/rotas/relatorios.js](src/rotas/relatorios.js), [src/servicos/relatorios.js](src/servicos/relatorios.js) |
 | Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js), [src/dados/entradas.js](src/dados/entradas.js), [src/dados/distribuicoes.js](src/dados/distribuicoes.js), [src/dados/relatorios.js](src/dados/relatorios.js) |
 | Erro interno responde 500 genérico, sem expor detalhe | [src/middlewares/erros.js](src/middlewares/erros.js) |
@@ -170,7 +177,7 @@ registrada.
 
 Consulta com JOIN: `listar` em [src/dados/entradas.js](src/dados/entradas.js) junta `entradas`, `alimentos` e `usuarios` para devolver o nome do alimento e de quem registrou.
 
-`POST /api/distribuicoes` recebe `{ "familiaId", "alimentoId", "quantidade" }`. Se a quantidade passa do saldo, a resposta é 409 com a mensagem `Estoque insuficiente de <alimento>: há <saldo> <unidade>, pedido de <quantidade>.` e nada é gravado.
+`POST /api/distribuicoes` recebe `{ "familiaId", "alimentoId", "quantidade" }`. Se a quantidade passa do saldo, a resposta é 409 com a mensagem `Estoque insuficiente de <alimento>: há <saldo> <unidade>, pedido de <quantidade>.` e nada é gravado. Se a família já recebeu 2 distribuições no mês corrente (UTC, como as datas gravadas), a resposta também é 409. `DELETE /api/distribuicoes/:id` cancela: apaga o registro, devolve a quantidade ao estoque e libera a vaga do mês da família.
 
 Consultas com agregação, em [src/dados/relatorios.js](src/dados/relatorios.js):
 

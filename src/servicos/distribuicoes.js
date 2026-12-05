@@ -12,6 +12,8 @@ const familias = require('../dados/familias');
 
 // Teto de bom senso por lançamento: acima disso costuma ser erro de digitação.
 const QUANTIDADE_MAXIMA = 10000;
+// REGRA 2: teto de distribuições que uma família recebe no mesmo mês.
+const LIMITE_MENSAL = 2;
 
 /**
  * Confere se o valor é um inteiro positivo até o máximo informado.
@@ -67,6 +69,7 @@ function validarDistribuicao(entrada) {
  * @returns {object} a distribuição criada, com os nomes da família, do alimento e do autor
  * @throws {ErroHttp} 400 se a entrada é inválida; 404 se a família ou o
  *   alimento não existe; 409 se a quantidade pedida é maior que o estoque
+ *   ou se a família já atingiu o limite do mês
  */
 function registrar(entrada, usuarioId) {
   const dados = validarDistribuicao(entrada);
@@ -79,6 +82,14 @@ function registrar(entrada, usuarioId) {
       const alimento = alimentos.buscarPorId(dados.alimentoId);
       if (!alimento) {
         throw new ErroHttp(404, 'Alimento não encontrado.');
+      }
+
+      // REGRA 2: cada família recebe no máximo 2 distribuições por mês. A
+      // contagem fica na mesma transação da gravação: contar antes e gravar
+      // depois, em passos soltos, deixaria dois pedidos simultâneos passarem
+      // os dois como "a segunda do mês".
+      if (distribuicoes.contarDaFamiliaNoMes(dados.familiaId) >= LIMITE_MENSAL) {
+        throw new ErroHttp(409, `Esta família já recebeu ${LIMITE_MENSAL} distribuições neste mês.`);
       }
 
       // REGRA 1: não se distribui mais do que há em estoque.
@@ -102,4 +113,75 @@ function registrar(entrada, usuarioId) {
   }
 }
 
-module.exports = { registrar, validarDistribuicao };
+/**
+ * Confere o id recebido na URL.
+ *
+ * @param {unknown} valor texto vindo de req.params
+ * @returns {number} o id como inteiro positivo
+ * @throws {ErroHttp} 400 se não for um inteiro positivo
+ */
+function validarId(valor) {
+  if (typeof valor !== 'string' || !/^[1-9]\d{0,9}$/.test(valor)) {
+    throw new ErroHttp(400, 'O id deve ser um número inteiro positivo.');
+  }
+  return Number(valor);
+}
+
+/**
+ * Lista as distribuições que o usuário pode ver.
+ *
+ * REGRA 3: o voluntário vê só as que ele mesmo registrou; o coordenador vê
+ * todas.
+ *
+ * @param {{id: number, papel: string}} usuario quem está pedindo, vindo do token
+ * @returns {object[]} distribuições, da mais recente para a mais antiga
+ */
+function listar(usuario) {
+  return distribuicoes.listar(usuario.papel === 'coordenador' ? undefined : usuario.id);
+}
+
+/**
+ * Busca uma distribuição e confere se o usuário pode mexer nela.
+ *
+ * REGRA 3 e decisão de segurança (proteção contra IDOR): estar logado não
+ * basta. Sem esta conferência, um voluntário leria ou cancelaria a
+ * distribuição de outro só trocando o número na URL. O dono é comparado com
+ * o id do token, nunca com algo enviado pelo cliente.
+ *
+ * @param {unknown} idTexto id vindo da URL
+ * @param {{id: number, papel: string}} usuario quem está pedindo, vindo do token
+ * @returns {object} a distribuição
+ * @throws {ErroHttp} 400 se o id é inválido; 404 se não existe; 403 se é de
+ *   outro usuário e quem pede não é coordenador
+ */
+function obter(idTexto, usuario) {
+  const distribuicao = distribuicoes.buscarPorId(validarId(idTexto));
+  if (!distribuicao) {
+    throw new ErroHttp(404, 'Distribuição não encontrada.');
+  }
+  if (usuario.papel !== 'coordenador' && distribuicao.registrado_por_id !== usuario.id) {
+    throw new ErroHttp(403, 'Esta distribuição foi registrada por outra pessoa.');
+  }
+  return distribuicao;
+}
+
+/**
+ * Cancela uma distribuição: apaga o registro e devolve a quantidade ao
+ * estoque, na mesma transação, para o saldo nunca ficar diferente da soma
+ * dos movimentos. A família volta a ter a vaga do mês.
+ *
+ * @param {unknown} idTexto id vindo da URL
+ * @param {{id: number, papel: string}} usuario quem está pedindo, vindo do token
+ * @returns {void}
+ * @throws {ErroHttp} os mesmos de obter (400, 404, 403)
+ */
+function cancelar(idTexto, usuario) {
+  emTransacao(() => {
+    // A permissão (REGRA 3) é conferida por obter, antes de qualquer gravação.
+    const distribuicao = obter(idTexto, usuario);
+    distribuicoes.apagar(distribuicao.id);
+    alimentos.devolverSaldo(distribuicao.alimento_id, distribuicao.quantidade);
+  });
+}
+
+module.exports = { registrar, listar, obter, cancelar, validarDistribuicao };
