@@ -62,6 +62,14 @@ Marcadas conforme são mescladas na `develop`.
 
 ### Domingo, 06/12
 
+Convenções das telas (valem para os itens 14 a 17 e são conferidas em `test/front.test.js`):
+
+- HTML, CSS e JS puros em `public/`; nenhum script dentro do HTML, porque a CSP do helmet só executa arquivo do próprio servidor; estilo também só em arquivo, para ficar em um lugar só.
+- Toda chamada à API passa por `chamarApi`, de `public/js/api.js`; formulário usa `ligarFormulario`, que desliga o botão durante o envio.
+- Dado vindo da API entra na página com `textContent`, nunca `innerHTML`.
+- Tela que busca dados mostra os quatro estados: carregando, vazio, erro e sucesso.
+- Página que exige login confere o token ao abrir e, em resposta 401, chama `sair()`.
+
 - [x] 14 `feat(front)`: telas de login e cadastro
 - [ ] 15 `feat(front)`: tela de estoque com os quatro estados
 - [ ] 16 `feat(front)`: tela de distribuições, com proteção contra clique duplo
