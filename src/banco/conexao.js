@@ -45,4 +45,21 @@ function obterBanco() {
   return conexao;
 }
 
-module.exports = { abrirBanco, obterBanco };
+/**
+ * Executa a função dentro de uma transação da conexão da aplicação.
+ *
+ * Se a função lançar um erro, tudo o que ela gravou é desfeito (ROLLBACK) e
+ * o erro segue adiante; se terminar bem, as gravações são confirmadas juntas.
+ * Existe para o serviço conseguir conferir uma regra e gravar o resultado
+ * como uma coisa só, sem precisar conhecer SQL.
+ *
+ * @template T
+ * @param {() => T} operacao função síncrona com as leituras e gravações
+ * @returns {T} o que a função devolver
+ * @throws {Error} o mesmo erro lançado pela função, depois do ROLLBACK
+ */
+function emTransacao(operacao) {
+  return obterBanco().transaction(operacao)();
+}
+
+module.exports = { abrirBanco, obterBanco, emTransacao };
