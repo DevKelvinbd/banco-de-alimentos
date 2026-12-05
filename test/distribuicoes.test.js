@@ -114,7 +114,13 @@ test('segunda barreira: o CHECK do banco recusa a baixa e a transação desfaz a
 
 test('quem registrou vem do token: usuarioId no corpo é ignorado', async () => {
   obterBanco().prepare('UPDATE alimentos SET quantidade = 5 WHERE id = ?').run(arrozId);
-  const resposta = await distribuir({ familiaId, alimentoId: arrozId, quantidade: 1, usuarioId: 999 });
+  // Outra família: a Maria Silva já recebeu as 2 distribuições do mês (regra 2).
+  const outraFamiliaId = Number(
+    obterBanco()
+      .prepare('INSERT INTO familias (responsavel, bairro, integrantes) VALUES (?, ?, ?)')
+      .run('José Souza', 'Aldeota', 3).lastInsertRowid,
+  );
+  const resposta = await distribuir({ familiaId: outraFamiliaId, alimentoId: arrozId, quantidade: 1, usuarioId: 999 });
   assert.equal(resposta.status, 201);
   assert.equal((await resposta.json()).registrado_por_id, voluntarioId);
 });
