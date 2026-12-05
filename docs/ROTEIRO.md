@@ -54,7 +54,7 @@ Marcadas conforme são mescladas na `develop`.
 ### Sábado, 05/12
 
 - [x] 08 `feat(familias)`: cadastro e listagem de famílias
-- [ ] 09 `feat(entradas)`: registro de doação recebida, somando ao estoque
+- [x] 09 `feat(entradas)`: registro de doação recebida, somando ao estoque
 - [ ] 10 `feat(distribuicoes)`: regra 1, estoque insuficiente responde 409
 - [ ] 11 `feat(distribuicoes)`: regra 2 (limite mensal) e proteção contra IDOR
 - [ ] 12 `feat(relatorios)`: consultas com JOIN e agregação
