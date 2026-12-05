@@ -102,4 +102,15 @@ function baixarSaldo(id, quantidade) {
   obterBanco().prepare('UPDATE alimentos SET quantidade = quantidade - ? WHERE id = ?').run(quantidade, id);
 }
 
-module.exports = { listar, buscarPorId, inserir, atualizar, temMovimento, apagar, baixarSaldo };
+/**
+ * Devolve ao saldo a quantidade de uma distribuição cancelada.
+ *
+ * @param {number} id id do alimento
+ * @param {number} quantidade quanto volta ao estoque (inteiro positivo)
+ * @returns {void}
+ */
+function devolverSaldo(id, quantidade) {
+  obterBanco().prepare('UPDATE alimentos SET quantidade = quantidade + ? WHERE id = ?').run(quantidade, id);
+}
+
+module.exports = { listar, buscarPorId, inserir, atualizar, temMovimento, apagar, baixarSaldo, devolverSaldo };
