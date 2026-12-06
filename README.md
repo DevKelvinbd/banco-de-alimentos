@@ -10,9 +10,10 @@ Projeto individual da AP2 de Linguagens e Tecnologias para Desenvolvimento Web
 
 ## Estado do projeto
 
-Em construção. As entregas são feitas em Pull Requests pequenos para a branch
-`develop`; a ordem está em [docs/ROTEIRO.md](docs/ROTEIRO.md). Este README é
-completado a cada entrega e só descreve o que já existe no repositório.
+API, banco e telas estão prontos e mesclados na `develop`. Falta só a
+conferência final do checklist do enunciado e o PR `develop` → `main`
+(item 19 de [docs/ROTEIRO.md](docs/ROTEIRO.md), onde está a ordem das
+entregas). Este README só descreve o que existe no repositório.
 
 ## Como rodar
 
@@ -30,6 +31,39 @@ Com o servidor no ar, `GET http://localhost:3000/api/saude` responde
 
 O `JWT_SEGREDO` é obrigatório para o login: sem ele o servidor não assina
 token nenhum (responde 500), em vez de usar um segredo padrão.
+
+Variáveis do `.env` (modelo em [.env.example](.env.example); o `.env` não é
+versionado):
+
+| Variável | Para que serve | Se ficar vazia |
+| --- | --- | --- |
+| `PORTA` | porta em que o Express escuta | 3000 |
+| `BANCO_ARQUIVO` | caminho do arquivo SQLite | `banco.db` na pasta do projeto |
+| `JWT_SEGREDO` | segredo que assina os tokens | o login responde 500 |
+| `JWT_EXPIRA_EM` | validade do token | 2h |
+| `CORS_ORIGEM` | única origem de fora autorizada a ler a API | CORS desligado |
+| `LOGIN_MAX_TENTATIVAS` | logins errados por IP a cada 15 minutos | 10 |
+
+## Arquitetura
+
+Cada requisição atravessa três camadas, sempre na mesma direção:
+
+```
+rota (src/rotas)  →  serviço (src/servicos)  →  dados (src/dados)  →  SQLite
+```
+
+| Camada | Pasta | Responsabilidade |
+| --- | --- | --- |
+| Rotas | [src/rotas/](src/rotas/) | só HTTP: lê a requisição, chama o serviço e devolve o status. Nenhum SQL |
+| Middlewares | [src/middlewares/](src/middlewares/) | autenticação e papel, defesas extras e o tratamento central de erros |
+| Serviços | [src/servicos/](src/servicos/) | validação de entrada e regras de negócio; recusa com `ErroHttp` ([src/erros.js](src/erros.js)) e não conhece `req` nem `res` |
+| Dados | [src/dados/](src/dados/) | só SQL, sempre com parâmetros `?` |
+| Banco | [src/banco/](src/banco/) | conexão, esquema, transação (`emTransacao`) e seed |
+
+A separação existe para cada regra ter um lugar só: trocar uma regra não mexe
+em SQL nem em HTTP, e os testes conseguem chamar a aplicação inteira com um
+banco em memória. [src/app.js](src/app.js) monta a aplicação e
+[src/servidor.js](src/servidor.js) abre a porta.
 
 ## Front end
 
@@ -70,6 +104,31 @@ SQLite, com o esquema em [src/banco/esquema.sql](src/banco/esquema.sql).
 | `entradas` | doações recebidas | `alimento_id` → `alimentos`, `registrado_por` → `usuarios` |
 | `distribuicoes` | saídas para uma família | `familia_id` → `familias`, `alimento_id` → `alimentos`, `registrado_por` → `usuarios` |
 
+```mermaid
+erDiagram
+  usuarios ||--o{ entradas : registra
+  usuarios ||--o{ distribuicoes : registra
+  alimentos ||--o{ entradas : recebe
+  alimentos ||--o{ distribuicoes : sai_em
+  familias ||--o{ distribuicoes : recebe
+```
+
+Colunas (toda tabela tem `id INTEGER PRIMARY KEY AUTOINCREMENT`; as demais são
+`NOT NULL`, menos `entradas.doador`, vazio na doação anônima):
+
+| Tabela | Colunas |
+| --- | --- |
+| `usuarios` | `nome`, `email` (único), `senha_hash`, `papel`, `criado_em` |
+| `alimentos` | `nome` (único), `categoria`, `unidade`, `quantidade` (saldo, inteiro) |
+| `familias` | `responsavel`, `bairro`, `integrantes`, `criado_em` |
+| `entradas` | `alimento_id`, `quantidade`, `doador`, `registrado_por`, `registrado_em` |
+| `distribuicoes` | `familia_id`, `alimento_id`, `quantidade`, `registrado_por`, `registrado_em` |
+
+As datas são gravadas em UTC por `datetime('now')`. As chaves estrangeiras só
+valem porque [src/banco/conexao.js](src/banco/conexao.js) liga
+`PRAGMA foreign_keys = ON` ao abrir o banco. O índice
+`idx_distribuicoes_familia_data` atende a contagem do limite mensal.
+
 Restrições que protegem regras:
 
 | Restrição | Regra protegida |
@@ -78,6 +137,9 @@ Restrições que protegem regras:
 | `UNIQUE (email)` em `usuarios` | um cadastro por e-mail, mesmo com requisições simultâneas |
 | `CHECK (papel IN (...))` em `usuarios` | só existem os papéis voluntário e coordenador |
 | `CHECK (quantidade > 0)` em `entradas` e `distribuicoes` | não se registra movimentação vazia ou negativa |
+| `CHECK (unidade IN (...))` em `alimentos` | só existem as unidades `kg`, `litro`, `unidade` e `pacote` |
+| `CHECK (integrantes > 0)` em `familias` | não existe família sem ninguém |
+| `REFERENCES` em `entradas` e `distribuicoes` | não se apaga alimento, família ou usuário que tem movimentação |
 
 ## Testes
 
@@ -85,7 +147,19 @@ Restrições que protegem regras:
 npm test
 ```
 
-## Contrato da API (parcial)
+Os testes estão em [test/](test/) e usam o `node:test`, que já vem com o Node.
+Cada arquivo abre um banco em memória (`abrirBanco(':memory:')`) e, para as
+rotas, sobe a aplicação em uma porta livre e chama com `fetch`, como um
+cliente de verdade. Cobrem o caminho feliz e cada recusa (400, 401, 403, 404,
+409 e 429). As telas são conferidas pelo texto dos arquivos de `public/`,
+porque o projeto não usa navegador nos testes, e
+[test/readme.test.js](test/readme.test.js) confere este README contra o código.
+
+O GitHub Actions ([.github/workflows/testes.yml](.github/workflows/testes.yml))
+roda `npm test` em todo Pull Request; o PR só é mesclado com o check `testes`
+verde.
+
+## Contrato da API
 
 | Método | Rota | Status | Papel |
 | --- | --- | --- | --- |
@@ -110,7 +184,15 @@ npm test
 | GET | `/api/relatorios/estoque` | 200, 401, 403 | coordenador |
 | GET | `/api/relatorios/familias?mes=AAAA-MM` | 200, 400, 401, 403 | coordenador |
 
-Erros saem sempre no formato `{ "erro": "mensagem" }`.
+Erros saem sempre no formato `{ "erro": "mensagem" }`. Além dos status da
+tabela: rota inexistente em `/api` responde 404, corpo que não é JSON válido
+responde 400 e falha inesperada responde 500 com texto genérico. O corpo das
+requisições é JSON de até 10 kB.
+
+Status usados: 200 leitura ou alteração, 201 criação, 204 sucesso sem corpo,
+400 entrada inválida, 401 sem token ou token inválido, 403 papel sem permissão
+ou recurso de outro usuário, 404 inexistente, 409 regra de negócio ou
+duplicidade, 429 excesso de tentativas de login.
 
 `POST /api/auth/cadastro` recebe `{ "nome", "email", "senha" }` e devolve
 `{ "id", "nome", "email", "papel" }`. Todo cadastro nasce com o papel
@@ -136,6 +218,24 @@ devolve o alimento alterado; o saldo não muda. `DELETE /api/alimentos/:id`
 responde 204 sem corpo, ou 409 se o alimento já tiver entrada ou distribuição
 registrada.
 
+`POST /api/familias` recebe `{ "responsavel", "bairro", "integrantes" }`
+(integrantes: inteiro de 1 a 30) e devolve
+`{ "id", "responsavel", "bairro", "integrantes", "criado_em" }`. Responsável e
+bairro repetidos, sem diferenciar maiúsculas, respondem 409.
+
+`POST /api/entradas` recebe `{ "alimentoId", "quantidade", "doador" }`
+(quantidade: inteiro de 1 a 10000; `doador` é opcional) e devolve
+`{ "id", "quantidade", "doador", "registrado_em", "alimento_id", "alimento", "unidade", "registrado_por" }`,
+o mesmo formato de cada item do `GET`.
+
+`POST /api/distribuicoes` recebe `{ "familiaId", "alimentoId", "quantidade" }`. Se a quantidade passa do saldo, a resposta é 409 com a mensagem `Estoque insuficiente de <alimento>: há <saldo> <unidade>, pedido de <quantidade>.` e nada é gravado. Se a família já recebeu 2 distribuições no mês corrente (UTC, como as datas gravadas), a resposta também é 409. `DELETE /api/distribuicoes/:id` cancela: apaga o registro, devolve a quantidade ao estoque e libera a vaga do mês da família. Cada distribuição é devolvida como
+`{ "id", "quantidade", "registrado_em", "familia_id", "familia", "alimento_id", "alimento", "unidade", "registrado_por_id", "registrado_por" }`.
+
+`GET /api/relatorios/estoque` devolve uma lista de
+`{ "id", "nome", "categoria", "unidade", "saldo", "total_entradas", "total_distribuido" }`.
+`GET /api/relatorios/familias` devolve `{ "mes", "familias": [...] }`, cada
+família com `{ "id", "responsavel", "bairro", "integrantes", "distribuicoes", "alimentos_distintos" }`.
+
 ## Regras de negócio
 
 | Regra | Onde é verificada | Resposta |
@@ -157,7 +257,7 @@ registrada.
 | --- | --- |
 | Senha guardada em hash (bcrypt), nunca em texto puro | [src/servicos/auth.js](src/servicos/auth.js) |
 | Papel nunca é lido do corpo da requisição no cadastro | [src/servicos/auth.js](src/servicos/auth.js) |
-| Validação de tipo, formato e tamanho de toda entrada no servidor | [src/servicos/auth.js](src/servicos/auth.js), [src/servicos/alimentos.js](src/servicos/alimentos.js), [src/servicos/familias.js](src/servicos/familias.js) |
+| Validação de tipo, formato e tamanho de toda entrada no servidor | [src/servicos/auth.js](src/servicos/auth.js), [src/servicos/alimentos.js](src/servicos/alimentos.js), [src/servicos/familias.js](src/servicos/familias.js), [src/servicos/entradas.js](src/servicos/entradas.js), [src/servicos/distribuicoes.js](src/servicos/distribuicoes.js), [src/servicos/relatorios.js](src/servicos/relatorios.js) |
 | Segredo do JWT só em `process.env.JWT_SEGREDO`; sem ele não se assina token | [src/servicos/auth.js](src/servicos/auth.js) |
 | Token com validade e algoritmo fixo (HS256) na conferência | [src/servicos/auth.js](src/servicos/auth.js) |
 | Login responde o mesmo 401 para e-mail desconhecido e senha errada | [src/servicos/auth.js](src/servicos/auth.js) |
@@ -179,11 +279,14 @@ registrada.
 | **Defesa extra:** limite de tentativas de login erradas por IP (429 após `LOGIN_MAX_TENTATIVAS`, 10 por padrão, a cada 15 minutos) | [src/middlewares/seguranca.js](src/middlewares/seguranca.js), ligado em [src/app.js](src/app.js) |
 | **Defesa extra:** CORS restrito à origem de `CORS_ORIGEM`, nunca `*`; vazio desliga o CORS | [src/middlewares/seguranca.js](src/middlewares/seguranca.js) |
 
-Consulta com JOIN: `listar` em [src/dados/entradas.js](src/dados/entradas.js) junta `entradas`, `alimentos` e `usuarios` para devolver o nome do alimento e de quem registrou.
+## Consultas com JOIN e agregação
 
-`POST /api/distribuicoes` recebe `{ "familiaId", "alimentoId", "quantidade" }`. Se a quantidade passa do saldo, a resposta é 409 com a mensagem `Estoque insuficiente de <alimento>: há <saldo> <unidade>, pedido de <quantidade>.` e nada é gravado. Se a família já recebeu 2 distribuições no mês corrente (UTC, como as datas gravadas), a resposta também é 409. `DELETE /api/distribuicoes/:id` cancela: apaga o registro, devolve a quantidade ao estoque e libera a vaga do mês da família.
+Com JOIN:
 
-Consultas com agregação, em [src/dados/relatorios.js](src/dados/relatorios.js):
+- `listar` em [src/dados/entradas.js](src/dados/entradas.js) junta `entradas`, `alimentos` e `usuarios` para devolver o nome do alimento e de quem registrou.
+- `listar` e `buscarPorId` em [src/dados/distribuicoes.js](src/dados/distribuicoes.js) juntam `distribuicoes`, `familias`, `alimentos` e `usuarios`.
+
+Com agregação, em [src/dados/relatorios.js](src/dados/relatorios.js):
 
 - `movimentacaoPorAlimento` (`GET /api/relatorios/estoque`): `LEFT JOIN` de `alimentos` com as somas (`SUM` e `GROUP BY`) de `entradas` e de `distribuicoes`. Devolve, por alimento, `saldo`, `total_entradas` e `total_distribuido`.
 - `atendimentoPorFamilia` (`GET /api/relatorios/familias`): `LEFT JOIN` de `familias` com `distribuicoes` do mês, com `COUNT` e `GROUP BY`. Devolve `{ "mes", "familias": [...] }`, cada família com `distribuicoes` e `alimentos_distintos`; quem não recebeu nada aparece com zero. Sem `?mes=`, vale o mês corrente (UTC, como as datas gravadas).
