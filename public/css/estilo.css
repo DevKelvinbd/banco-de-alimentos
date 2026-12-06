@@ -39,6 +39,11 @@ body {
   border-radius: 0.75rem;
 }
 
+/* Telas com tabela precisam de mais largura que as de formulário. */
+.cartao.largo {
+  max-width: 40rem;
+}
+
 h1 {
   margin: 0 0 0.25rem;
   font-size: 1.5rem;
@@ -115,6 +120,39 @@ button.secundario {
 .mensagem.sucesso {
   background: var(--sucesso-fundo);
   color: var(--sucesso);
+}
+
+.menu {
+  margin-bottom: 1.5rem;
+}
+
+table {
+  width: 100%;
+  margin-bottom: 1.5rem;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+}
+
+th {
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+/* Números alinhados à direita ficam mais fáceis de comparar. */
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Alimento sem saldo: não dá para distribuir. */
+tr.zerado td {
+  color: var(--erro);
 }
 
 .rodape {

@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Tela de estoque. Camada: front end. Só estrutura: o comportamento está em /js/estoque.js. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Estoque · Banco de Alimentos</title>
+    <link rel="stylesheet" href="/css/estilo.css" />
+  </head>
+  <body>
+    <main class="cartao largo">
+      <h1>Estoque</h1>
+      <p class="subtitulo">Saldo atual de cada alimento.</p>
+
+      <!-- Quatro estados, um visível por vez: carregando, erro, vazio e sucesso. -->
+      <p id="carregando" class="subtitulo" role="status">Carregando o estoque…</p>
+      <p id="mensagem" class="mensagem erro" role="alert" hidden></p>
+      <p id="vazio" class="subtitulo" hidden>Nenhum alimento cadastrado ainda.</p>
+      <table id="tabela" hidden>
+        <thead>
+          <tr>
+            <th scope="col">Alimento</th>
+            <th scope="col">Categoria</th>
+            <th scope="col" class="numero">Saldo</th>
+          </tr>
+        </thead>
+        <!-- As linhas são criadas em /js/estoque.js, com textContent. -->
+        <tbody id="linhas"></tbody>
+      </table>
+
+      <button id="atualizar" type="button">Atualizar</button>
+      <p class="rodape"><a href="/inicio.html">Voltar ao início</a></p>
+    </main>
+    <script type="module" src="/js/estoque.js"></script>
+  </body>
+</html>
