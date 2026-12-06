@@ -181,8 +181,10 @@ select {
   background: #fff;
 }
 
-.menu a + a {
-  margin-left: 1rem;
+/* Um link por linha: lado a lado, o segundo quebrava no meio do texto. */
+.menu a {
+  display: block;
+  margin-bottom: 0.25rem;
 }
 
 /* Em tela estreita a tabela rola de lado, em vez de estourar o cartão. */
