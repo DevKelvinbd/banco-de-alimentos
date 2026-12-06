@@ -151,7 +151,7 @@ Os testes estão em [test/](test/) e usam o `node:test`, que já vem com o Node.
 Cada arquivo abre um banco em memória (`abrirBanco(':memory:')`) e, para as
 rotas, sobe a aplicação em uma porta livre e chama com `fetch`, como um
 cliente de verdade. Cobrem o caminho feliz e cada recusa (400, 401, 403, 404,
-409 e 429). As telas são conferidas pelo texto dos arquivos de `public/`,
+409, 413 e 429). As telas são conferidas pelo texto dos arquivos de `public/`,
 porque o projeto não usa navegador nos testes, e
 [test/readme.test.js](test/readme.test.js) confere este README contra o código.
 
@@ -187,12 +187,12 @@ verde.
 Erros saem sempre no formato `{ "erro": "mensagem" }`. Além dos status da
 tabela: rota inexistente em `/api` responde 404, corpo que não é JSON válido
 responde 400 e falha inesperada responde 500 com texto genérico. O corpo das
-requisições é JSON de até 10 kB.
+requisições é JSON de até 10 kB; acima disso a resposta é 413.
 
 Status usados: 200 leitura ou alteração, 201 criação, 204 sucesso sem corpo,
 400 entrada inválida, 401 sem token ou token inválido, 403 papel sem permissão
 ou recurso de outro usuário, 404 inexistente, 409 regra de negócio ou
-duplicidade, 429 excesso de tentativas de login.
+duplicidade, 413 corpo acima de 10 kB, 429 excesso de tentativas de login.
 
 `POST /api/auth/cadastro` recebe `{ "nome", "email", "senha" }` e devolve
 `{ "id", "nome", "email", "papel" }`. Todo cadastro nasce com o papel
