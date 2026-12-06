@@ -39,7 +39,8 @@ Servido pelo próprio Express a partir de [public/](public/), na mesma origem da
 | --- | --- | --- |
 | Login | [public/index.html](public/index.html), [public/js/login.js](public/js/login.js) | envia e-mail e senha, guarda o token e segue para o início |
 | Cadastro | [public/cadastro.html](public/cadastro.html), [public/js/cadastro.js](public/js/cadastro.js) | cria a conta de voluntário e volta para o login |
-| Início | [public/inicio.html](public/inicio.html), [public/js/inicio.js](public/js/inicio.js) | busca o perfil em `GET /api/auth/eu` e mostra nome e papel |
+| Início | [public/inicio.html](public/inicio.html), [public/js/inicio.js](public/js/inicio.js) | busca o perfil em `GET /api/auth/eu` e mostra nome e papel; leva às telas de estoque e de distribuições |
+| Estoque | [public/estoque.html](public/estoque.html), [public/js/estoque.js](public/js/estoque.js) | busca `GET /api/alimentos` e mostra o saldo de cada alimento, com os quatro estados (carregando, vazio, erro e sucesso); o botão Atualizar fica desligado durante a busca |
 | Distribuições | [public/distribuicoes.html](public/distribuicoes.html), [public/js/distribuicoes.js](public/js/distribuicoes.js) | registra a entrega a uma família, lista as distribuições (as do próprio voluntário, ou todas para o coordenador) e cancela; a lista tem os quatro estados (carregando, vazio, erro e sucesso) |
 
 O que as telas compartilham fica em [public/js/api.js](public/js/api.js): `chamarApi` (fetch com o token), `ligarFormulario` (estados de carregando e erro, e botão desligado durante o envio, contra clique duplo; com `religar`, o botão volta depois do sucesso) e `mostrarMensagem` (sempre com `textContent`).
@@ -169,7 +170,7 @@ registrada.
 | Relatórios: só o coordenador lê (voluntário recebe 403); o filtro `mes` é validado por formato | [src/rotas/relatorios.js](src/rotas/relatorios.js), [src/servicos/relatorios.js](src/servicos/relatorios.js) |
 | Consultas parametrizadas, sem concatenar valor no SQL | [src/dados/usuarios.js](src/dados/usuarios.js), [src/dados/alimentos.js](src/dados/alimentos.js), [src/dados/familias.js](src/dados/familias.js), [src/dados/entradas.js](src/dados/entradas.js), [src/dados/distribuicoes.js](src/dados/distribuicoes.js), [src/dados/relatorios.js](src/dados/relatorios.js) |
 | Erro interno responde 500 genérico, sem expor detalhe | [src/middlewares/erros.js](src/middlewares/erros.js) |
-| Front end escreve dados na página só com `textContent`, nunca `innerHTML` | [public/js/api.js](public/js/api.js), [public/js/inicio.js](public/js/inicio.js), [public/js/distribuicoes.js](public/js/distribuicoes.js) |
+| Front end escreve dados na página só com `textContent`, nunca `innerHTML` | [public/js/api.js](public/js/api.js), [public/js/inicio.js](public/js/inicio.js), [public/js/estoque.js](public/js/estoque.js), [public/js/distribuicoes.js](public/js/distribuicoes.js) |
 | **Proteção contra clique duplo:** o botão de registrar e o de cancelar ficam desligados do clique até a resposta chegar | `ligarFormulario` em [public/js/api.js](public/js/api.js), `cancelar` em [public/js/distribuicoes.js](public/js/distribuicoes.js) |
 | Nenhum script dentro do HTML: a CSP do helmet só executa arquivo do próprio servidor | [public/](public/), conferido em [test/front.test.js](test/front.test.js) |
 | Token guardado em `sessionStorage` (some ao fechar a aba) | [public/js/api.js](public/js/api.js) |

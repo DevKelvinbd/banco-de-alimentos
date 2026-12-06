@@ -64,6 +64,30 @@ test('os scripts do front não usam innerHTML', async () => {
   }
 });
 
+test('a tela de estoque tem os quatro estados e começa em "carregando"', async () => {
+  const html = await (await fetch(`${base}/estoque.html`)).text();
+  // Carregando é o único visível ao abrir; erro, vazio e sucesso nascem escondidos.
+  assert.match(html, /<p id="carregando"(?![^>]*\shidden)[^>]*>/);
+  for (const estado of ['mensagem', 'vazio', 'tabela']) {
+    assert.match(html, new RegExp(`id="${estado}"[^>]*\\shidden`), estado);
+  }
+  assert.match(html, /<script type="module" src="\/js\/estoque\.js">/);
+});
+
+test('o script do estoque busca /alimentos, trata o 401 e desliga o botão durante a busca', async () => {
+  const codigo = await (await fetch(`${base}/js/estoque.js`)).text();
+  assert.match(codigo, /chamarApi\('\/alimentos'\)/);
+  assert.match(codigo, /erro\.status === 401\) return sair\(\)/);
+  assert.match(codigo, /atualizar\.disabled = true/);
+  // Página que exige login: sem token, volta para a tela de entrada.
+  assert.match(codigo, /lerToken\(\)/);
+});
+
+test('a página inicial leva à tela de estoque', async () => {
+  const html = await (await fetch(`${base}/inicio.html`)).text();
+  assert.match(html, /href="\/estoque\.html"/);
+});
+
 test('rota inexistente da API continua respondendo 404 em JSON', async () => {
   const resposta = await fetch(`${base}/api/nao-existe`);
   assert.equal(resposta.status, 404);
