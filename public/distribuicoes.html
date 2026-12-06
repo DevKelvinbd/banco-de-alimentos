@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- Tela de distribuições: registrar, listar e cancelar. Camada: front end. O comportamento está em /js/distribuicoes.js. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Distribuições · Banco de Alimentos</title>
+    <link rel="stylesheet" href="/css/estilo.css" />
+  </head>
+  <body>
+    <main class="cartao extra-largo">
+      <h1>Distribuições</h1>
+      <p class="subtitulo"><a href="/inicio.html">Voltar ao início</a></p>
+
+      <h2>Registrar entrega a uma família</h2>
+      <form id="formulario" novalidate>
+        <label for="familiaId">Família</label>
+        <select id="familiaId" name="familiaId" required></select>
+
+        <label for="alimentoId">Alimento</label>
+        <select id="alimentoId" name="alimentoId" required></select>
+
+        <label for="quantidade">Quantidade</label>
+        <input id="quantidade" name="quantidade" type="number" min="1" step="1" inputmode="numeric" required />
+
+        <!-- role="alert": o leitor de tela anuncia a mensagem quando ela aparece. -->
+        <p id="mensagem" class="mensagem" role="alert" hidden></p>
+
+        <button id="enviar" type="submit">Registrar distribuição</button>
+      </form>
+
+      <h2>Distribuições registradas</h2>
+      <!-- Quatro estados, um visível por vez: carregando, erro, vazio e sucesso (a tabela). -->
+      <p id="carregando" class="subtitulo">Carregando distribuições…</p>
+      <p id="mensagem-lista" class="mensagem erro" role="alert" hidden></p>
+      <p id="vazio" class="subtitulo" hidden>Nenhuma distribuição registrada ainda.</p>
+      <div id="lista" class="rolagem" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Família</th>
+              <th scope="col">Alimento</th>
+              <th scope="col">Quantidade</th>
+              <th scope="col">Quando</th>
+              <th scope="col">Registrada por</th>
+              <th scope="col"><span class="so-leitor">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody id="linhas"></tbody>
+        </table>
+      </div>
+    </main>
+    <script type="module" src="/js/distribuicoes.js"></script>
+  </body>
+</html>
