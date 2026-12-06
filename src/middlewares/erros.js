@@ -40,6 +40,15 @@ function tratarErros(erro, req, res, next) {
     return res.status(413).json({ erro: 'O corpo da requisição passa do tamanho permitido.' });
   }
 
+  // Demais recusas que o próprio Express marca como falha de quem enviou
+  // (`expose` verdadeiro e status 4xx): charset ou compactação que o
+  // express.json() não aceita (415), corpo compactado corrompido (400).
+  // Decisão de segurança: sai o status da biblioteca, mas com texto fixo,
+  // porque a mensagem original não foi escrita por este projeto.
+  if (erro.expose === true && erro.status >= 400 && erro.status < 500) {
+    return res.status(erro.status).json({ erro: 'A requisição não pôde ser lida pelo servidor.' });
+  }
+
   console.error(erro);
   return res.status(500).json({ erro: 'Erro interno do servidor.' });
 }
