@@ -98,8 +98,9 @@ export function mostrarMensagem(elemento, texto, tipo) {
  * @param {HTMLElement} opcoes.mensagem parágrafo das mensagens
  * @param {string} opcoes.textoEnviando texto do botão durante a espera
  * @param {(campos: Record<string, string>) => Promise<void>} opcoes.aoEnviar faz a chamada; se lançar, a mensagem do erro é exibida
+ * @param {boolean} [opcoes.religar] religa o botão também depois do sucesso; para telas que continuam abertas após o envio
  */
-export function ligarFormulario({ formulario, botao, mensagem, textoEnviando, aoEnviar }) {
+export function ligarFormulario({ formulario, botao, mensagem, textoEnviando, aoEnviar, religar = false }) {
   const textoOriginal = botao.textContent;
 
   formulario.addEventListener('submit', async (evento) => {
@@ -112,11 +113,17 @@ export function ligarFormulario({ formulario, botao, mensagem, textoEnviando, ao
     botao.textContent = textoEnviando;
     mensagem.hidden = true;
 
+    // No login e no cadastro o botão segue desligado após o sucesso, porque a
+    // página vai trocar; com religar, ele volta quando a resposta chega.
+    let voltarBotao = religar;
     try {
       await aoEnviar(Object.fromEntries(new FormData(formulario)));
     } catch (erro) {
       // Estado "erro": a mensagem vem do servidor ({ erro }) ou da falha de rede.
       mostrarMensagem(mensagem, erro.message, 'erro');
+      voltarBotao = true;
+    }
+    if (voltarBotao) {
       botao.disabled = false;
       botao.textContent = textoOriginal;
     }
