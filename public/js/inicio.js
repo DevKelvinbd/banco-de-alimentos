@@ -10,6 +10,7 @@ const NOMES_DOS_PAPEIS = { voluntario: 'voluntário', coordenador: 'coordenador'
 const carregando = document.querySelector('#carregando');
 const mensagem = document.querySelector('#mensagem');
 const perfil = document.querySelector('#perfil');
+const linkPainel = document.querySelector('#link-painel');
 
 document.querySelector('#sair').addEventListener('click', sair);
 
@@ -21,6 +22,10 @@ async function carregarPerfil() {
     const usuario = await chamarApi('/auth/eu');
     document.querySelector('#nome').textContent = usuario.nome;
     document.querySelector('#papel').textContent = NOMES_DOS_PAPEIS[usuario.papel] ?? usuario.papel;
+    // Esconder o link é só conveniência, para o voluntário não cair em uma
+    // tela que vai recusar. A permissão de verdade é do servidor, que responde
+    // 403 nos relatórios (src/rotas/relatorios.js).
+    linkPainel.hidden = usuario.papel !== 'coordenador';
     perfil.hidden = false;
   } catch (erro) {
     // 401: token vencido ou inválido. Só resta entrar de novo.
