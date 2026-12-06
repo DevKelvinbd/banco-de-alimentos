@@ -72,7 +72,7 @@ Convenções das telas (valem para os itens 14 a 17 e são conferidas em `test/f
 
 - [x] 14 `feat(front)`: telas de login e cadastro
 - [ ] 15 `feat(front)`: tela de estoque com os quatro estados
-- [ ] 16 `feat(front)`: tela de distribuições, com proteção contra clique duplo
+- [x] 16 `feat(front)`: tela de distribuições, com proteção contra clique duplo
 - [ ] 17 `feat(front)`: painel do coordenador (relatórios)
 - [ ] 18 `docs`: README completo (contrato da API, modelo de dados, regras, segurança)
 - [ ] 19 `chore`: conferência do checklist do enunciado e PR `develop` → `main`
