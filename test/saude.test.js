@@ -51,3 +51,24 @@ test('corpo acima de 10 kB responde 413, e não 500', async () => {
   assert.equal(resposta.status, 413);
   assert.deepEqual(await resposta.json(), { erro: 'O corpo da requisição passa do tamanho permitido.' });
 });
+
+test('charset que o servidor não lê responde 415, e não 500', async () => {
+  const resposta = await fetch(`${base}/api/saude`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=latin1' },
+    body: '{"a":1}',
+  });
+  assert.equal(resposta.status, 415);
+  // Texto fixo: a mensagem da biblioteca não chega ao cliente.
+  assert.deepEqual(await resposta.json(), { erro: 'A requisição não pôde ser lida pelo servidor.' });
+});
+
+test('corpo marcado como gzip, mas corrompido, responde 400, e não 500', async () => {
+  const resposta = await fetch(`${base}/api/saude`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
+    body: 'isto não é gzip',
+  });
+  assert.equal(resposta.status, 400);
+  assert.deepEqual(await resposta.json(), { erro: 'A requisição não pôde ser lida pelo servidor.' });
+});
