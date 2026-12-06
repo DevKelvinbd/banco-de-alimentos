@@ -34,6 +34,12 @@ function tratarErros(erro, req, res, next) {
     return res.status(400).json({ erro: 'O corpo da requisição não é um JSON válido.' });
   }
 
+  // Corpo acima do limite do express.json(): a falha é de quem enviou, não
+  // do servidor, então responde 413 em vez de cair no 500 e sujar o log.
+  if (erro.type === 'entity.too.large') {
+    return res.status(413).json({ erro: 'O corpo da requisição passa do tamanho permitido.' });
+  }
+
   console.error(erro);
   return res.status(500).json({ erro: 'Erro interno do servidor.' });
 }
