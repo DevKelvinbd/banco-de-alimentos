@@ -41,3 +41,13 @@ test('JSON malformado responde 400 sem expor detalhe interno', async () => {
   const corpo = await resposta.json();
   assert.equal(corpo.erro, 'O corpo da requisição não é um JSON válido.');
 });
+
+test('corpo acima de 10 kB responde 413, e não 500', async () => {
+  const resposta = await fetch(`${base}/api/saude`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ texto: 'a'.repeat(20000) }),
+  });
+  assert.equal(resposta.status, 413);
+  assert.deepEqual(await resposta.json(), { erro: 'O corpo da requisição passa do tamanho permitido.' });
+});
