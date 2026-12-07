@@ -186,7 +186,8 @@ verde.
 
 Erros saem sempre no formato `{ "erro": "mensagem" }`. Além dos status da
 tabela: rota inexistente em `/api` responde 404, corpo que não é JSON válido
-responde 400 e falha inesperada responde 500 com texto genérico. O corpo das
+ou endereço com `%` mal codificado responde 400 e falha inesperada responde
+500 com texto genérico. O corpo das
 requisições é JSON de até 10 kB; acima disso a resposta é 413. Corpo em
 charset ou compactação que o servidor não lê responde 415.
 
