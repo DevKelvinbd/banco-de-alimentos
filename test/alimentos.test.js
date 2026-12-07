@@ -91,6 +91,15 @@ test('id inválido responde 400 e id inexistente responde 404', async () => {
   assert.equal((await chamar('GET', '/999', coordenador)).status, 404);
 });
 
+test('id com % mal codificado na URL responde 400, e não 500', async () => {
+  // O fetch envia o caminho como está; quem recusa é o roteador do Express.
+  for (const id of ['%ZZ', '%E0%A4%A']) {
+    const resposta = await chamar('GET', `/${id}`, voluntario);
+    assert.equal(resposta.status, 400, `id ${id}`);
+    assert.deepEqual(await resposta.json(), { erro: 'O endereço da requisição tem um trecho mal codificado.' });
+  }
+});
+
 test('nome repetido responde 409, mesmo mudando maiúsculas', async () => {
   const resposta = await chamar('POST', '', coordenador, { ...ARROZ, nome: 'ARROZ' });
   assert.equal(resposta.status, 409);

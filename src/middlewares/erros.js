@@ -49,6 +49,13 @@ function tratarErros(erro, req, res, next) {
     return res.status(erro.status).json({ erro: 'A requisição não pôde ser lida pelo servidor.' });
   }
 
+  // Trecho da URL com `%` mal codificado (ex.: /api/alimentos/%ZZ): o roteador
+  // do Express lança URIError com status 400, mas sem `expose`, então não
+  // entra na regra acima. A falha é de quem enviou: 400, e não 500.
+  if (erro instanceof URIError && erro.status === 400) {
+    return res.status(400).json({ erro: 'O endereço da requisição tem um trecho mal codificado.' });
+  }
+
   console.error(erro);
   return res.status(500).json({ erro: 'Erro interno do servidor.' });
 }
