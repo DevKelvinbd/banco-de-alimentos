@@ -10,10 +10,19 @@ Projeto individual da AP2 de Linguagens e Tecnologias para Desenvolvimento Web
 
 ## Estado do projeto
 
-API, banco e telas estão prontos e mesclados na `develop`. Falta só a
-conferência final do checklist do enunciado e o PR `develop` → `main`
-(item 19 de [docs/ROTEIRO.md](docs/ROTEIRO.md), onde está a ordem das
-entregas). Este README só descreve o que existe no repositório.
+Concluído. A versão de entrega está na `main`, marcada com a tag
+`ap2-entrega`. O trabalho foi feito em Pull Requests pequenos para a
+`develop`; a ordem das entregas está em [docs/ROTEIRO.md](docs/ROTEIRO.md).
+
+## Atores
+
+| Ator | Como entra | O que faz |
+| --- | --- | --- |
+| Voluntário | cadastro público na tela de cadastro | consulta o estoque, cadastra famílias, registra doações recebidas e distribuições; lê e cancela só as distribuições que ele mesmo registrou |
+| Coordenador | criado pelo seed (não há cadastro público de coordenador) | tudo o que o voluntário faz, e ainda cria, altera e apaga alimentos, vê e cancela as distribuições de todos e lê os relatórios |
+
+O papel é conferido no servidor em toda requisição; a tela só esconde o que
+a pessoa não pode usar.
 
 ## Como rodar
 
@@ -293,3 +302,14 @@ Com agregação, em [src/dados/relatorios.js](src/dados/relatorios.js):
 
 - `movimentacaoPorAlimento` (`GET /api/relatorios/estoque`): `LEFT JOIN` de `alimentos` com as somas (`SUM` e `GROUP BY`) de `entradas` e de `distribuicoes`. Devolve, por alimento, `saldo`, `total_entradas` e `total_distribuido`.
 - `atendimentoPorFamilia` (`GET /api/relatorios/familias`): `LEFT JOIN` de `familias` com `distribuicoes` do mês, com `COUNT` e `GROUP BY`. Devolve `{ "mes", "familias": [...] }`, cada família com `distribuicoes` e `alimentos_distintos`; quem não recebeu nada aparece com zero. Sem `?mes=`, vale o mês corrente (UTC, como as datas gravadas).
+
+## Limitações conhecidas
+
+- Coordenador só nasce pelo seed: não há tela nem rota para promover um voluntário.
+- Não há troca nem recuperação de senha.
+- O token JWT vale até expirar (`JWT_EXPIRA_EM`): sair apaga o token do navegador, mas o servidor não tem lista de tokens cancelados.
+- O token fica em `sessionStorage`, ao alcance de um script que rode na página; a CSP do helmet e o uso de `textContent` reduzem esse risco, mas não o eliminam.
+- O limite de tentativas de login é contado na memória do processo e por IP: zera quando o servidor reinicia e não é compartilhado entre várias instâncias.
+- Famílias não podem ser alteradas nem apagadas, e uma entrada de doação lançada errada não pode ser corrigida nem cancelada pela aplicação.
+- O mês do limite de distribuições e dos relatórios é contado em UTC, como as datas gravadas pelo SQLite; perto da virada do mês isso difere do horário local.
+- SQLite em arquivo único: serve para um servidor só, sem réplica nem backup automático.

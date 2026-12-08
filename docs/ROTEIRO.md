@@ -75,8 +75,8 @@ Convenções das telas (valem para os itens 14 a 17 e são conferidas em `test/f
 - [x] 16 `feat(front)`: tela de distribuições, com proteção contra clique duplo
 - [x] 17 `feat(front)`: painel do coordenador (relatórios)
 - [x] 18 `docs`: README completo (contrato da API, modelo de dados, regras, segurança)
-- [ ] 19 `chore`: conferência do checklist do enunciado e PR `develop` → `main`
+- [x] 19 `chore`: conferência do checklist do enunciado e PR `develop` → `main`
 
 ### Segunda, 07/12
 
-- [ ] Tag `ap2-entrega`, conferência do repositório em janela anônima e formulário do AVA
+- [x] Tag `ap2-entrega`, conferência do repositório em janela anônima e formulário do AVA
