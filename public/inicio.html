@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Página inicial de quem está logado. Camada: front end. O comportamento está em /js/inicio.js. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Início · Banco de Alimentos</title>
+    <link rel="stylesheet" href="/css/estilo.css" />
+  </head>
+  <body>
+    <main class="cartao">
+      <h1>Banco de Alimentos</h1>
+
+      <!-- Três estados, um visível por vez: carregando, erro e sucesso. -->
+      <p id="carregando" class="subtitulo">Carregando seus dados…</p>
+      <p id="mensagem" class="mensagem erro" role="alert" hidden></p>
+      <section id="perfil" hidden>
+        <p>Olá, <strong id="nome"></strong>.</p>
+        <p class="subtitulo">Você entrou como <span id="papel"></span>.</p>
+      </section>
+
+      <nav class="menu" aria-label="Telas">
+        <a href="/estoque.html">Ver o estoque</a>
+        <a href="/distribuicoes.html">Registrar e ver distribuições</a>
+        <!-- Só aparece para o coordenador; /js/inicio.js decide depois de ler o perfil. -->
+        <a id="link-painel" href="/painel.html" hidden>Painel do coordenador (relatórios)</a>
+      </nav>
+
+      <button id="sair" type="button" class="secundario">Sair</button>
+    </main>
+    <script type="module" src="/js/inicio.js"></script>
+  </body>
+</html>

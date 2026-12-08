@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- Painel do coordenador: os dois relatórios. Camada: front end. O comportamento está em /js/painel.js. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Painel do coordenador · Banco de Alimentos</title>
+    <link rel="stylesheet" href="/css/estilo.css" />
+  </head>
+  <body>
+    <main class="cartao extra-largo">
+      <h1>Painel do coordenador</h1>
+      <p class="subtitulo"><a href="/inicio.html">Voltar ao início</a></p>
+
+      <h2>Movimentação do estoque</h2>
+      <!-- Quatro estados, um visível por vez: carregando, erro, vazio e sucesso (a tabela). -->
+      <p id="est-carregando" class="subtitulo" role="status">Carregando a movimentação…</p>
+      <p id="est-mensagem" class="mensagem erro" role="alert" hidden></p>
+      <p id="est-vazio" class="subtitulo" hidden>Nenhum alimento cadastrado ainda.</p>
+      <div id="est-lista" class="rolagem" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Alimento</th>
+              <th scope="col">Categoria</th>
+              <th scope="col" class="numero">Entrou</th>
+              <th scope="col" class="numero">Saiu</th>
+              <th scope="col" class="numero">Saldo</th>
+            </tr>
+          </thead>
+          <!-- As linhas são criadas em /js/painel.js, com textContent. -->
+          <tbody id="est-linhas"></tbody>
+        </table>
+      </div>
+
+      <h2>Atendimento por família</h2>
+      <form id="filtro" novalidate>
+        <label for="mes">Mês</label>
+        <input id="mes" name="mes" type="month" />
+        <button id="ver" type="submit">Ver o mês</button>
+      </form>
+
+      <!-- Os mesmos quatro estados, para o segundo relatório. -->
+      <p id="fam-carregando" class="subtitulo" role="status">Carregando o atendimento…</p>
+      <p id="fam-mensagem" class="mensagem erro" role="alert" hidden></p>
+      <p id="fam-vazio" class="subtitulo" hidden>Nenhuma família cadastrada ainda.</p>
+      <div id="fam-lista" class="rolagem" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Responsável</th>
+              <th scope="col">Bairro</th>
+              <th scope="col" class="numero">Integrantes</th>
+              <th scope="col" class="numero">Distribuições no mês</th>
+              <th scope="col" class="numero">Alimentos diferentes</th>
+            </tr>
+          </thead>
+          <tbody id="fam-linhas"></tbody>
+        </table>
+      </div>
+    </main>
+    <script type="module" src="/js/painel.js"></script>
+  </body>
+</html>

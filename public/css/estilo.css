@@ -1,0 +1,213 @@
+/* Estilo das telas do Banco de Alimentos. Camada: front end. */
+
+:root {
+  --fundo: #f4f6f3;
+  --cartao: #ffffff;
+  --texto: #1f2a24;
+  --texto-suave: #5b6b62;
+  --borda: #cfd8d2;
+  --principal: #1f7a4d;
+  --principal-escuro: #17603c;
+  --erro: #a32222;
+  --erro-fundo: #fdecec;
+  --sucesso: #17603c;
+  --sucesso-fundo: #e6f4ec;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.cartao {
+  width: 100%;
+  max-width: 24rem;
+  padding: 2rem;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 0.75rem;
+}
+
+/* Telas com tabela precisam de mais largura que as de formulário. */
+.cartao.largo {
+  max-width: 40rem;
+}
+
+h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.5rem;
+}
+
+.subtitulo {
+  margin: 0 0 1.5rem;
+  color: var(--texto-suave);
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+input,
+select {
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #8fd0ad;
+  outline-offset: 1px;
+}
+
+button {
+  width: 100%;
+  padding: 0.7rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--principal);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--principal-escuro);
+}
+
+/* Botão desligado durante o envio: mostra que o clique já foi recebido. */
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+button.secundario {
+  background: transparent;
+  color: var(--principal-escuro);
+  border: 1px solid var(--borda);
+}
+
+.mensagem {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.mensagem.erro {
+  background: var(--erro-fundo);
+  color: var(--erro);
+}
+
+.mensagem.sucesso {
+  background: var(--sucesso-fundo);
+  color: var(--sucesso);
+}
+
+.menu {
+  margin-bottom: 1.5rem;
+}
+
+table {
+  width: 100%;
+  margin-bottom: 1.5rem;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+}
+
+th {
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+/* Números alinhados à direita ficam mais fáceis de comparar. */
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Alimento sem saldo: não dá para distribuir. */
+tr.zerado td {
+  color: var(--erro);
+}
+
+.rodape {
+  margin: 1.5rem 0 0;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+a {
+  color: var(--principal-escuro);
+}
+
+/* A tabela de distribuições tem seis colunas: precisa de mais largura ainda. */
+.cartao.extra-largo {
+  max-width: 52rem;
+}
+
+h2 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+select {
+  background: #fff;
+}
+
+/* Um link por linha: lado a lado, o segundo quebrava no meio do texto. */
+.menu a {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+/* Em tela estreita a tabela rola de lado, em vez de estourar o cartão. */
+.rolagem {
+  overflow-x: auto;
+}
+
+button.pequeno {
+  width: auto;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+/* Texto que só o leitor de tela lê (cabeçalho da coluna de ações). */
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* O atributo hidden perde para qualquer display declarado acima; isto garante que ele vença. */
+[hidden] {
+  display: none !important;
+}
